@@ -65,3 +65,9 @@ Tant que les tâches n'existent pas (avant l'étape 2), la page passe 0 minute e
 ## Hors champ
 
 Brief du matin, rythme choisi par la personne, phrases générées par l'IA.
+
+## Ouverture directe quand on est déjà connecté (choix A de Steph)
+
+La session Neon Auth reste active sur l'appareil après le premier lien : l'app s'ouvre directement sur « Ma journée ». Le lien par e-mail ne sert que sur un nouvel appareil ou après « Se déconnecter ».
+
+- Une personne déjà connectée qui ouvre `/connexion` ou `/inscription` est envoyée directement sur `/` (pas de formulaire). Pendant la vérification, un squelette de chargement ; si la vérification échoue, le formulaire s'affiche normalement.
