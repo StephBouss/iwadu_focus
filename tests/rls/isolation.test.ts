@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { parseEnv } from 'node:util';
 import { Pool, type PoolClient } from '@neondatabase/serverless';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { createDatabase } from '../../src/server/db';
 
 // Ce test n'utilise que la branche dev. Il est ignoré si ses variables manquent.
 const vars = (existsSync('.dev.vars') ? parseEnv(readFileSync('.dev.vars', 'utf8')) : {}) as Record<string, string | undefined>;
@@ -244,6 +245,19 @@ describe.skipIf(!ownerUrl || !appUrl)('isolation RLS (branche dev)', () => {
         [emailOf(users.signupOld)],
       );
       expect(await claim(users.signupOld)).toEqual([]);
+    });
+
+    it('crée le profil depuis la ligne en attente au premier /api/me, comme l’API', async () => {
+      const database = createDatabase(appUrl as string);
+      const user = { id: users.signupProfile, email: emailOf(users.signupProfile), name: 'Awa' };
+      expect(await database.getProfile(user)).toBeNull();
+      await save(users.signupProfile);
+      const created = await database.getProfile(user);
+      expect(created).toMatchObject({ fullName: 'Awa Ndong', phone: '+24106123456', sector: 'sante', teamId: null, role: 'member' });
+      const { rows } = await owner.query('select count(*)::int as count from pending_signups where email = $1', [user.email]);
+      expect(rows[0]?.count).toBe(0);
+      // Deuxième appel : le même profil, sans nouvelle ligne.
+      expect(await database.getProfile(user)).toEqual(created);
     });
   });
 });

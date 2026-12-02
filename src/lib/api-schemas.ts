@@ -8,6 +8,8 @@ export const MeSchema = z.object({
       teamId: z.string().nullable(),
       role: z.string(),
       fullName: z.string().nullable(),
+      phone: z.string().nullable(),
+      sector: z.string().nullable(),
       onboardedAt: z.string().nullable(),
     })
     .nullable(),
@@ -15,3 +17,5 @@ export const MeSchema = z.object({
 export type Me = z.infer<typeof MeSchema>;
 
 export const AccountExistsSchema = z.object({ exists: z.boolean() });
+
+export const PendingSignupSavedSchema = z.object({ ok: z.literal(true) });

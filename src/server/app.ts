@@ -3,9 +3,10 @@ import { createMiddleware } from 'hono/factory';
 import { z } from 'zod';
 import { normalizeEmail } from '../lib/email.js';
 import { MESSAGES } from '../lib/messages.js';
+import { SignupRequestSchema, validateSignup } from '../lib/signup.js';
 import { InvalidTokenError, readBearerToken, type AuthUser, type VerifyToken } from './auth.js';
 import type { AuthProxy } from './auth-proxy.js';
-import type { AccountExists, GetProfile } from './db.js';
+import type { AccountExists, GetProfile, SavePendingSignup } from './db.js';
 import { ServiceUnavailableError } from './errors.js';
 import type { RateLimiter } from './rate-limit.js';
 
@@ -13,8 +14,10 @@ export type AppDeps = {
   verifyToken: VerifyToken;
   getProfile: GetProfile;
   accountExists: AccountExists;
+  savePendingSignup: SavePendingSignup;
   authProxy: AuthProxy;
   accountLimiter: RateLimiter;
+  signupLimiter: RateLimiter;
 };
 
 type AppEnv = { Variables: { user: AuthUser } };
@@ -73,6 +76,21 @@ export function createApp(deps: AppDeps) {
     const email = body.success ? normalizeEmail(body.data.email) : null;
     if (!email) return c.json({ error: MESSAGES.invalidEmail }, 400);
     return c.json({ exists: await deps.accountExists(email) });
+  });
+
+  // Appelé par le formulaire « Créer un compte » juste avant l'envoi du lien magique.
+  app.post('/signup/pending', async (c) => {
+    c.header('Cache-Control', 'no-store');
+    if (!deps.signupLimiter(clientIp((name) => c.req.header(name)))) {
+      return c.json({ error: MESSAGES.tooManyAttempts }, 429);
+    }
+    const body = SignupRequestSchema.safeParse(await c.req.json().catch(() => null));
+    if (!body.success) return c.json({ error: MESSAGES.unexpected }, 400);
+    const signup = validateSignup(body.data);
+    if (!signup.ok) return c.json({ error: Object.values(signup.errors)[0] ?? MESSAGES.unexpected }, 400);
+    if (await deps.accountExists(signup.data.email)) return c.json({ error: MESSAGES.accountExists }, 409);
+    await deps.savePendingSignup(signup.data);
+    return c.json({ ok: true });
   });
 
   app.get('/me', requireUser, async (c) => {

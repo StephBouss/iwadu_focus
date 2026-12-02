@@ -16,6 +16,8 @@ function setup(overrides: Partial<AppDeps> = {}) {
     accountExists: vi.fn(async () => true),
     authProxy: vi.fn(async (request: Request) => Response.json({ proxied: new URL(request.url).pathname })),
     accountLimiter: vi.fn(() => true),
+    savePendingSignup: vi.fn(async () => undefined),
+    signupLimiter: vi.fn(() => true),
     ...overrides,
   };
   return { app: createApp(deps), deps };
@@ -116,6 +118,81 @@ describe('POST /api/account/exists', () => {
       await setup({ accountLimiter }).app.request('/api/account/exists', postJson({ email: 'awa@gmail.com' }, headers));
       expect(accountLimiter).toHaveBeenCalledWith(expected);
     }
+  });
+});
+
+describe('POST /api/signup/pending', () => {
+  const SIGNUP = {
+    firstName: ' Awa ',
+    lastName: 'Ndong',
+    email: ' Awa@Gmail.COM ',
+    country: 'GA',
+    phone: '06 12 34 56',
+    sector: 'sante',
+  };
+
+  it('enregistre les informations nettoyées', async () => {
+    const { app, deps } = setup({ accountExists: vi.fn(async () => false) });
+    const response = await app.request('/api/signup/pending', postJson(SIGNUP));
+    expect(response.status).toBe(200);
+    expect(response.headers.get('cache-control')).toBe('no-store');
+    expect(await response.json()).toEqual({ ok: true });
+    expect(deps.accountExists).toHaveBeenCalledWith('awa@gmail.com');
+    expect(deps.savePendingSignup).toHaveBeenCalledWith({
+      email: 'awa@gmail.com',
+      firstName: 'Awa',
+      lastName: 'Ndong',
+      phone: '+24106123456',
+      sector: 'sante',
+    });
+  });
+
+  it('refuse un champ invalide avec le message du formulaire', async () => {
+    const { app, deps } = setup({ accountExists: vi.fn(async () => false) });
+    const cases: [Record<string, unknown>, string][] = [
+      [{ ...SIGNUP, firstName: '  ' }, MESSAGES.missingName],
+      [{ ...SIGNUP, lastName: 'b'.repeat(61) }, MESSAGES.missingLastName],
+      [{ ...SIGNUP, email: 'awa@' }, MESSAGES.signupInvalidEmail],
+      [{ ...SIGNUP, phone: '' }, MESSAGES.missingPhone],
+      [{ ...SIGNUP, phone: '12' }, MESSAGES.invalidPhone],
+      [{ ...SIGNUP, sector: 'pirate' }, MESSAGES.missingSector],
+    ];
+    for (const [body, message] of cases) {
+      const response = await app.request('/api/signup/pending', postJson(body));
+      expect(response.status).toBe(400);
+      expect(await response.json()).toEqual({ error: message });
+    }
+    expect(deps.savePendingSignup).not.toHaveBeenCalled();
+  });
+
+  it('refuse un corps illisible ou incomplet', async () => {
+    const { app, deps } = setup();
+    for (const body of ['pas du json', { email: 'awa@gmail.com' }, { ...SIGNUP, phone: 612345 }]) {
+      const response = await app.request('/api/signup/pending', postJson(body));
+      expect(response.status).toBe(400);
+      expect(await response.json()).toEqual({ error: MESSAGES.unexpected });
+    }
+    expect(deps.accountExists).not.toHaveBeenCalled();
+    expect(deps.savePendingSignup).not.toHaveBeenCalled();
+  });
+
+  it('refuse une adresse déjà inscrite', async () => {
+    const { app, deps } = setup({ accountExists: vi.fn(async () => true) });
+    const response = await app.request('/api/signup/pending', postJson(SIGNUP));
+    expect(response.status).toBe(409);
+    expect(await response.json()).toEqual({ error: MESSAGES.accountExists });
+    expect(deps.savePendingSignup).not.toHaveBeenCalled();
+  });
+
+  it('limite les essais par adresse IP', async () => {
+    const signupLimiter = vi.fn(() => false);
+    const { app, deps } = setup({ signupLimiter });
+    const response = await app.request('/api/signup/pending', postJson(SIGNUP, { 'cf-connecting-ip': '41.158.1.2' }));
+    expect(response.status).toBe(429);
+    expect(await response.json()).toEqual({ error: MESSAGES.tooManyAttempts });
+    expect(signupLimiter).toHaveBeenCalledWith('41.158.1.2');
+    expect(deps.accountExists).not.toHaveBeenCalled();
+    expect(deps.savePendingSignup).not.toHaveBeenCalled();
   });
 });
 
