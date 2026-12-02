@@ -4,12 +4,19 @@ import { dayMood, firstName, formatDayTime, greeting, MOOD_EMOJI, moodMessage } 
 
 type Props = { name: string; estimatedMinutes: number; availableMinutes: number; overdueCount: number };
 
-// Horloge relue chaque minute ; l'intervalle est nettoyé au démontage.
+// Horloge calée sur le début de chaque minute ; nettoyée au démontage.
 function useNow(): Date {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
-    const id = setInterval(() => setNow(new Date()), 60_000);
-    return () => clearInterval(id);
+    let id: ReturnType<typeof setTimeout>;
+    const tick = () => {
+      const current = new Date();
+      setNow(current);
+      id = setTimeout(tick, 60_000 - (current.getSeconds() * 1000 + current.getMilliseconds()));
+    };
+    id = setTimeout(tick, 60_000 - (now.getSeconds() * 1000 + now.getMilliseconds()));
+    return () => clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- démarrage unique
   }, []);
   return now;
 }
