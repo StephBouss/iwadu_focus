@@ -1,0 +1,80 @@
+import { Hono } from 'hono';
+import { createMiddleware } from 'hono/factory';
+import { z } from 'zod';
+import { normalizeEmail } from '../lib/email.js';
+import { MESSAGES } from '../lib/messages.js';
+import { InvalidTokenError, readBearerToken, type AuthUser, type VerifyToken } from './auth.js';
+import type { AuthProxy } from './auth-proxy.js';
+import type { AccountExists, GetProfile } from './db.js';
+import { ServiceUnavailableError } from './errors.js';
+import type { RateLimiter } from './rate-limit.js';
+
+export type AppDeps = {
+  verifyToken: VerifyToken;
+  getProfile: GetProfile;
+  accountExists: AccountExists;
+  authProxy: AuthProxy;
+  accountLimiter: RateLimiter;
+};
+
+type AppEnv = { Variables: { user: AuthUser } };
+
+const AccountCheckSchema = z.object({ email: z.string() });
+
+function clientIp(header: (name: string) => string | undefined): string {
+  return header('x-forwarded-for')?.split(',')[0]?.trim() || header('x-real-ip') || 'inconnue';
+}
+
+function describeError(error: unknown): string {
+  return error instanceof Error ? `${error.name}: ${error.message}` : 'inconnue';
+}
+
+export function createApp(deps: AppDeps) {
+  const app = new Hono<AppEnv>().basePath('/api');
+
+  const requireUser = createMiddleware<AppEnv>(async (c, next) => {
+    const token = readBearerToken(c.req.header('authorization'));
+    if (!token) return c.json({ error: MESSAGES.sessionExpired }, 401);
+    try {
+      c.set('user', await deps.verifyToken(token));
+    } catch (error) {
+      if (error instanceof InvalidTokenError) return c.json({ error: MESSAGES.sessionExpired }, 401);
+      throw error;
+    }
+    await next();
+  });
+
+  app.get('/health', (c) => c.json({ ok: true }));
+
+  app.all('/auth/*', (c) => deps.authProxy(c.req.raw));
+
+  app.post('/account/exists', async (c) => {
+    c.header('Cache-Control', 'no-store');
+    if (!deps.accountLimiter(clientIp((name) => c.req.header(name)))) {
+      return c.json({ error: MESSAGES.tooManyAttempts }, 429);
+    }
+    const body = AccountCheckSchema.safeParse(await c.req.json().catch(() => null));
+    const email = body.success ? normalizeEmail(body.data.email) : null;
+    if (!email) return c.json({ error: MESSAGES.invalidEmail }, 400);
+    return c.json({ exists: await deps.accountExists(email) });
+  });
+
+  app.get('/me', requireUser, async (c) => {
+    c.header('Cache-Control', 'no-store');
+    const user = c.get('user');
+    return c.json({ user, profile: await deps.getProfile(user) });
+  });
+
+  app.notFound((c) => c.json({ error: MESSAGES.notFound }, 404));
+
+  app.onError((error, c) => {
+    if (error instanceof ServiceUnavailableError) {
+      console.error('[api] service indisponible :', describeError(error.cause));
+      return c.json({ error: MESSAGES.unavailable }, 503);
+    }
+    console.error('[api] erreur imprévue :', describeError(error));
+    return c.json({ error: MESSAGES.unexpected }, 500);
+  });
+
+  return app;
+}
