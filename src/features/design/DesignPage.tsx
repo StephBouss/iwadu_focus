@@ -84,7 +84,7 @@ export function DesignPage() {
         <div className="grid gap-3 sm:grid-cols-3">
           <GlassCard>Verre clair : surface principale, floutée.</GlassCard>
           <div className="glass-strong surface-dark p-5">Verre foncé : quadrant Déléguer.</div>
-          <div className="glass-flat rounded-[20px] p-5">Verre sans flou : élément posé dans une carte.</div>
+          <div className="glass-tile p-5">Verre sans flou : élément posé dans une carte.</div>
         </div>
       </Section>
 

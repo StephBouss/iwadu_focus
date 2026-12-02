@@ -9,7 +9,7 @@ import { accountExists, sendMagicLink } from './auth-actions';
 type Mode = 'signin' | 'signup';
 export type Problem = { message: string; link?: { to: string; label: string } };
 
-const INPUT_CLASS = 'glass-flat min-h-11 w-full rounded-2xl px-4 text-base font-normal text-fg';
+const INPUT_CLASS = 'glass-tile min-h-11 w-full rounded-2xl px-4 text-base font-normal text-fg';
 
 export function MagicLinkForm({ mode, initialProblem }: { mode: Mode; initialProblem?: Problem }) {
   const [email, setEmail] = useState('');

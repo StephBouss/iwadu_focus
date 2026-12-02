@@ -1,16 +1,34 @@
 @layer components {
+  /* Panneau : regroupe des cartes ; seule surface qui floute. */
   .glass {
-    background: var(--glass-bg);
-    -webkit-backdrop-filter: blur(18px) saturate(140%);
-    backdrop-filter: blur(18px) saturate(140%);
-    border: 1px solid var(--glass-border);
-    border-radius: 20px;
-    box-shadow: var(--glass-shadow);
+    background: var(--panel-bg);
+    -webkit-backdrop-filter: blur(22px) saturate(160%);
+    backdrop-filter: blur(22px) saturate(160%);
+    border: 1px solid var(--panel-border);
+    border-radius: 24px;
+    box-shadow: var(--panel-shadow);
   }
 
-  .glass-flat {
-    background: var(--glass-bg);
-    border: 1px solid var(--glass-border);
+  /* Groupe de cartes : un panneau sur téléphone et tablette (neutralisé sur ordinateur, en fin de fichier). */
+  .glass-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: 0.75rem;
+    background: var(--panel-bg);
+    -webkit-backdrop-filter: blur(22px) saturate(160%);
+    backdrop-filter: blur(22px) saturate(160%);
+    border: 1px solid var(--panel-border);
+    border-radius: 24px;
+    box-shadow: var(--panel-shadow);
+  }
+
+  /* Carte : posée dans un panneau ou seule sur le fond ; jamais floutée. */
+  .glass-tile {
+    background: var(--tile-bg);
+    border: 1px solid var(--tile-border);
+    border-radius: 16px;
+    box-shadow: var(--tile-shadow);
   }
 
   .glass-strong {
@@ -22,11 +40,38 @@
     box-shadow: var(--glass-shadow);
   }
 
-  /* Jamais de flou imbriqué. */
-  :is(.glass, .glass-strong) :is(.glass, .glass-strong) {
+  /* Pastille de l'onglet ou du choix actif. */
+  .nav-pill {
+    background: var(--pill-bg);
+    box-shadow: var(--pill-shadow);
+  }
+
+  /* Sur ordinateur, toute la zone de contenu est un grand panneau. */
+  @media (min-width: 1024px) {
+    .app-content {
+      min-height: calc(100dvh - 2rem);
+      padding: 2rem 2.5rem;
+      background: var(--panel-bg);
+      -webkit-backdrop-filter: blur(22px) saturate(160%);
+      backdrop-filter: blur(22px) saturate(160%);
+      border: 1px solid var(--panel-border);
+      border-radius: 24px;
+      box-shadow: var(--panel-shadow);
+    }
+  }
+
+  /* Jamais de flou imbriqué (les feuilles <dialog> s'affichent au premier plan, on les épargne). */
+  :is(.glass, .glass-strong, .glass-group) :is(.glass, .glass-strong, .glass-group):not(dialog) {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
     box-shadow: none;
+  }
+  @media (min-width: 1024px) {
+    .app-content :is(.glass, .glass-strong):not(dialog) {
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+      box-shadow: none;
+    }
   }
 
   /* Surfaces à couleur fixe : on y force les variables du mode correspondant. */
@@ -35,10 +80,17 @@
     --fg-muted: #3E4C48;
     --attention-fg: var(--color-attention-text);
     --focus-ring: var(--color-ink);
-    --glass-bg: rgba(255, 255, 255, 0.55);
-    --glass-border: rgba(255, 255, 255, 0.7);
     --glass-shadow: 0 8px 32px rgba(9, 28, 24, 0.08);
     --glass-fallback: var(--glass-fallback-light);
+    --panel-bg: linear-gradient(160deg, rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0.16));
+    --panel-border: rgba(255, 255, 255, 0.8);
+    --panel-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 12px 40px rgba(9, 28, 24, 0.08);
+    --tile-bg: rgba(255, 255, 255, 0.55);
+    --tile-border: rgba(255, 255, 255, 0.85);
+    --tile-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    --tile-fallback: #FFFFFF;
+    --pill-bg: rgba(255, 255, 255, 0.8);
+    --pill-shadow: inset 0 1px 0 #FFFFFF, 0 1px 3px rgba(9, 28, 24, 0.08);
     color: var(--fg);
   }
 
@@ -47,10 +99,17 @@
     --fg-muted: rgba(255, 255, 255, 0.72);
     --attention-fg: var(--color-attention);
     --focus-ring: #FFFFFF;
-    --glass-bg: rgba(255, 255, 255, 0.08);
-    --glass-border: rgba(255, 255, 255, 0.14);
     --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
     --glass-fallback: var(--glass-fallback-dark);
+    --panel-bg: linear-gradient(160deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.04));
+    --panel-border: rgba(255, 255, 255, 0.14);
+    --panel-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 12px 40px rgba(0, 0, 0, 0.3);
+    --tile-bg: rgba(255, 255, 255, 0.08);
+    --tile-border: rgba(255, 255, 255, 0.12);
+    --tile-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    --tile-fallback: #1A3A33;
+    --pill-bg: rgba(255, 255, 255, 0.16);
+    --pill-shadow: none;
     color: var(--fg);
   }
 
@@ -67,6 +126,18 @@
   .app-blob-1 { width: 60vmax; height: 60vmax; top: -20vmax; left: -15vmax; background: var(--blob-1); }
   .app-blob-2 { width: 50vmax; height: 50vmax; bottom: -15vmax; right: -15vmax; background: var(--blob-2); }
   .app-blob-3 { width: 35vmax; height: 35vmax; top: 40%; left: 55%; background: var(--blob-3); }
+  .app-blob-4 { width: 25vmax; height: 25vmax; top: 22%; left: -8vmax; background: var(--blob-2); }
+
+  /* Trame de points discrète, seulement dans deux coins. */
+  .app-dots {
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(var(--dots-color) 0.8px, transparent 1.1px);
+    background-size: 11px 11px;
+    opacity: var(--dots-opacity);
+    -webkit-mask-image: radial-gradient(circle at 100% 0%, #000 0, transparent 35%), radial-gradient(circle at 0% 100%, #000 0, transparent 30%);
+    mask-image: radial-gradient(circle at 100% 0%, #000 0, transparent 35%), radial-gradient(circle at 0% 100%, #000 0, transparent 30%);
+  }
 
   .glass-sheet {
     margin: auto auto 0;
@@ -74,7 +145,7 @@
     max-width: 100%;
     padding: 0;
     color: var(--fg);
-    border-radius: 20px 20px 0 0;
+    border-radius: 24px 24px 0 0;
     padding-bottom: env(safe-area-inset-bottom);
   }
   .glass-sheet::backdrop {
@@ -84,22 +155,45 @@
     .glass-sheet {
       margin: auto;
       max-width: 32rem;
-      border-radius: 20px;
+      border-radius: 24px;
       padding-bottom: 0;
     }
   }
 
   @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-    .glass { background: var(--glass-fallback); }
+    .glass, .glass-group { background: var(--glass-fallback); }
+    .glass-tile { background: var(--tile-fallback); }
     .glass-strong { background: var(--color-ink); }
+    @media (min-width: 1024px) {
+      .app-content { background: var(--glass-fallback); }
+    }
   }
 
   @media (prefers-reduced-transparency: reduce) {
-    .glass, .glass-strong {
+    .glass, .glass-strong, .glass-group, .app-content {
       -webkit-backdrop-filter: none;
       backdrop-filter: none;
     }
-    .glass { background: var(--glass-fallback); }
+    .glass, .glass-group { background: var(--glass-fallback); }
+    .glass-tile { background: var(--tile-fallback); }
     .glass-strong { background: var(--color-ink); }
+    .app-dots { display: none; }
+    @media (min-width: 1024px) {
+      .app-content { background: var(--glass-fallback); }
+    }
+  }
+
+  /* Sur ordinateur, le groupe n'est plus un panneau : le contenu entier en est déjà un.
+     Placé en dernier pour l'emporter aussi sur les fonds de secours. */
+  @media (min-width: 1024px) {
+    .glass-group {
+      padding: 0;
+      background: none;
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+      border: 0;
+      border-radius: 0;
+      box-shadow: none;
+    }
   }
 }

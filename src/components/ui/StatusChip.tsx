@@ -3,7 +3,7 @@ import type { TaskStatus } from '../../lib/types';
 import { cx } from '../../lib/cx';
 
 const STATUS_CLASSES: Record<TaskStatus, string> = {
-  todo: 'glass-flat text-fg',
+  todo: 'glass-tile text-fg',
   in_progress: 'border-2 border-fg text-fg',
   in_review: 'bg-attention text-ink',
   done: 'bg-success text-ink',

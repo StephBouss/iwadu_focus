@@ -5,7 +5,7 @@ export type ButtonVariant = 'primary' | 'secondary' | 'danger';
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary: 'bg-success-strong text-white',
-  secondary: 'glass-flat text-fg',
+  secondary: 'glass-tile text-fg',
   danger: 'bg-danger text-white',
 };
 
