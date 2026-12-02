@@ -20,6 +20,7 @@ export const router = createBrowserRouter([
   {
     path: '/',
     element: <AppShell />,
+    hydrateFallbackElement: <div className="min-h-dvh" />,
     children: [
       { index: true, element: <TodayPage /> },
       { path: 'taches', element: <TasksPage /> },
