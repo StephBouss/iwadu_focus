@@ -5,7 +5,7 @@ Références : `CLAUDE.md` (Stack, Règles absolues 1, 2 et 6), `docs/PRD-MVP.md
 
 ## 1. Objectif et validation
 
-À la fin de la 1B, Steph ouvre l'adresse Vercel de l'app sur son téléphone, saisit son e-mail, reçoit le lien magique, le touche et arrive connecté sur « Ma journée ». Profil affiche son e-mail et un bouton « Se déconnecter ». Un appareil sans session est renvoyé vers la page de connexion.
+À la fin de la 1B, Steph ouvre l'adresse Vercel de l'app sur son téléphone et **crée d'abord son compte** (prénom et e-mail, une adresse Gmail ou une adresse d'entreprise). Steph reçoit le lien magique, le touche et arrive connecté sur « Ma journée ». Ensuite, Steph se déconnecte, puis se reconnecte avec « Se connecter » (e-mail seul). Profil affiche le prénom, l'e-mail et un bouton « Se déconnecter ». Un appareil sans session est renvoyé vers la page de connexion.
 
 ## 2. Décisions prises pendant la conception
 
@@ -23,22 +23,30 @@ Références : `CLAUDE.md` (Stack, Règles absolues 1, 2 et 6), `docs/PRD-MVP.md
    | Ordinateur (`npm run dev`) et versions d'essai Vercel | `dev` |
    | Production Vercel (`main`) | `main` |
 
+7. **Créer un compte avant de se connecter.** Deux parcours séparés :
+   - « Créer un compte » : prénom et e-mail ;
+   - « Se connecter » : e-mail seul.
+
+   Toute adresse e-mail valide est acceptée (Gmail, adresse personnelle ou adresse d'entreprise), sans restriction de domaine. L'adresse est nettoyée (espaces retirés, minuscules) avant l'envoi.
+8. **Message clair quand il n'y a pas de compte** (choix de Steph). Si « Se connecter » est utilisé avec une adresse sans compte, l'app répond « Aucun compte avec cette adresse. Crée d'abord ton compte. » et aucun lien n'est envoyé. Inversement, « Créer un compte » avec une adresse déjà utilisée répond « Un compte existe déjà avec cette adresse. Connecte-toi. » Ce choix permet de savoir si une adresse a un compte : le nombre de vérifications est donc limité (point 8 de la section 6).
+
 ## 3. Périmètre
 
 **Inclus** :
 - les branches Neon `main` et `dev` ;
 - Neon Auth et le lien magique ;
+- la création de compte (prénom et e-mail) et la connexion, en deux parcours séparés ;
 - le schéma Drizzle complet de la section 6 du PRD, avec les 6 tables vides pour la suite ;
 - les migrations ;
 - le rôle `iwadu_app` ;
 - les fonctions d'aide RLS, les politiques RLS et la vue `admin_stats` ;
-- l'API Hono avec `/api/health` et `/api/me` ;
+- l'API Hono avec `/api/health`, `/api/me` et `/api/account/exists` ;
 - la page de connexion, la protection des onglets et la déconnexion ;
 - le projet Vercel relié à GitHub ;
 - les tests.
 
 **Exclus (1C)** :
-- l'inscription en 3 questions (F01) et la création de l'espace ;
+- les 3 questions du profil métier (F01), posées juste après la première connexion, et la création de l'espace ;
 - les modèles par domaine et `src/db/seed.ts` ;
 - « Donner un avis » ;
 - le super-admin et les invitations.
@@ -62,9 +70,11 @@ Références : `CLAUDE.md` (Stack, Règles absolues 1, 2 et 6), `docs/PRD-MVP.md
 | `vercel.json` | Toute adresse hors de `/api/*` renvoie `index.html` (équivalent de `public/_redirects`, qui reste pour Cloudflare) |
 | `src/lib/auth-client.ts` | Client Neon Auth du navigateur : demande de lien magique, session, jeton, déconnexion |
 | `src/lib/api.ts` | `apiFetch(path)` : ajoute le jeton, transforme les erreurs en messages français |
-| `src/features/auth/LoginPage.tsx` | Route `/connexion` |
-| `src/app/RequireAuth.tsx` | Protège les onglets. Sans session, renvoie vers `/connexion`. Pendant la vérification, affiche un `Skeleton` |
-| `src/features/profile/ProfilePage.tsx` | Affiche l'e-mail et le bouton « Se déconnecter » |
+| `src/server/account.ts` | `POST /api/account/exists` (sans session) : reçoit `{ email }`, valide l'adresse (Zod), appelle la fonction SQL `account_exists(email)` et renvoie `{ exists: boolean }`. Limité à 10 vérifications par adresse IP toutes les 10 minutes (au-delà : code 429) |
+| `src/features/auth/LoginPage.tsx` | Route `/connexion` : « Se connecter » (e-mail). Lien vers « Créer un compte » |
+| `src/features/auth/SignupPage.tsx` | Route `/inscription` : « Créer un compte » (prénom et e-mail). Lien vers « Se connecter » |
+| `src/app/RequireAuth.tsx` | Protège les onglets (`/connexion` et `/inscription` restent publiques). Sans session, renvoie vers `/connexion`. Pendant la vérification, affiche un `Skeleton` |
+| `src/features/profile/ProfilePage.tsx` | Affiche le prénom, l'e-mail et le bouton « Se déconnecter » |
 
 **Nouvelles dépendances**, à installer dans leur dernière version stable au moment du plan :
 - `drizzle-orm` et `drizzle-kit` ;
@@ -87,7 +97,8 @@ Références : `CLAUDE.md` (Stack, Règles absolues 1, 2 et 6), `docs/PRD-MVP.md
   - `current_user_id()` lit `current_setting('app.user_id', true)` ;
   - `is_team_member(team_id)` ;
   - `is_team_manager(team_id)` ;
-  - `is_super_admin()`.
+  - `is_super_admin()` ;
+  - `account_exists(email)` : renvoie seulement `true` ou `false`, selon qu'un utilisateur Neon Auth a cette adresse (comparaison en minuscules). Elle lit la table des utilisateurs du schéma géré par Neon Auth ; son nom exact est vérifié dans la base au moment du plan. `iwadu_app` n'a que le droit `EXECUTE` sur cette fonction, et aucun droit sur le schéma de Neon Auth.
 - **RLS** : activée sur chaque table. Politiques de départ :
 
   | Table | Lecture | Écriture |
@@ -105,11 +116,18 @@ Références : `CLAUDE.md` (Stack, Règles absolues 1, 2 et 6), `docs/PRD-MVP.md
 
 ## 6. Connexion et flux de données
 
-1. Sur `/connexion`, Steph saisit son e-mail (champ de 16 px, bouton principal « Recevoir mon lien »). L'app demande le lien à Neon Auth, avec comme adresse de retour l'origine actuelle suivie de `/`. Elle affiche ensuite « Regarde ta boîte mail ». Le message est le même que l'adresse existe ou non.
-2. Steph touche le lien. Neon Auth ouvre la session dans le navigateur et renvoie sur `/`.
-3. `RequireAuth` lit la session. L'app appelle `/api/me` avec le jeton (valable 15 minutes, renouvelé par le client).
-4. L'API vérifie le jeton, puis, dans `withUser`, lit le profil. Elle renvoie `{ user: { id, email }, profile: null | {...} }`. En 1B, `profile` est `null` ; la 1C ajoutera l'inscription.
-5. « Se déconnecter » ferme la session Neon Auth et renvoie sur `/connexion`.
+1. **Créer un compte** (`/inscription`). Steph saisit son prénom et son e-mail (champs de 16 px, bouton principal « Créer mon compte »). L'app appelle `/api/account/exists` :
+   - si l'adresse a déjà un compte, elle affiche « Un compte existe déjà avec cette adresse. Connecte-toi. », avec un lien vers `/connexion` ;
+   - sinon, elle demande le lien magique à Neon Auth avec l'e-mail et le prénom, et l'adresse de retour (origine actuelle suivie de `/`). Neon Auth crée le compte quand le lien est touché.
+2. **Se connecter** (`/connexion`). Steph saisit son e-mail (bouton principal « Recevoir mon lien »). L'app appelle `/api/account/exists` :
+   - sans compte, elle affiche « Aucun compte avec cette adresse. Crée d'abord ton compte. », avec un lien vers `/inscription`, et n'envoie aucun lien ;
+   - sinon, elle demande le lien magique à Neon Auth.
+3. Dans les deux cas, l'app affiche ensuite « Regarde ta boîte mail », avec l'adresse utilisée.
+4. Steph touche le lien. Neon Auth ouvre la session dans le navigateur et renvoie sur `/`.
+5. `RequireAuth` lit la session. L'app appelle `/api/me` avec le jeton (valable 15 minutes, renouvelé par le client).
+6. L'API vérifie le jeton, puis, dans `withUser`, lit le profil. Elle renvoie `{ user: { id, email, name }, profile: null | {...} }`. En 1B, `profile` est `null` ; la 1C ajoutera les 3 questions du profil métier.
+7. « Se déconnecter » ferme la session Neon Auth et renvoie sur `/connexion`.
+8. **Limite de vérifications.** `/api/account/exists` accepte 10 vérifications par adresse IP toutes les 10 minutes. Le compteur vit en mémoire dans l'API : c'est un frein simple, pas une protection complète, puisque chaque instance du serveur a son propre compteur. Une limite partagée (dans la base) pourra venir avec la limite d'appels de l'IA à l'étape 2.
 
 Neon Auth n'accepte que les origines déclarées : `http://localhost:5173`, l'adresse réseau locale de l'ordinateur (test sur téléphone) et l'adresse de production Vercel.
 
@@ -120,6 +138,8 @@ Neon Auth n'accepte que les origines déclarées : `http://localhost:5173`, l'ad
 - Base injoignable : code 503, « Le service est momentanément indisponible. Réessaie dans un instant. »
 - Lien magique expiré ou déjà utilisé : la page de connexion affiche « Ce lien n'est plus valable. Demande un nouveau lien. »
 - Pas de réseau : « Pas de connexion internet. Vérifie ton réseau puis réessaie. »
+- Adresse e-mail mal écrite : « Cette adresse e-mail n'est pas valide. » Prénom vide : « Indique ton prénom. »
+- Trop de vérifications : code 429, « Trop d'essais. Réessaie dans quelques minutes. »
 
 ## 8. Secrets et variables
 
@@ -154,7 +174,8 @@ Neon Auth n'accepte que les origines déclarées : `http://localhost:5173`, l'ad
 - **Tests unitaires** (Vitest) :
   - middleware d'authentification avec une clé EdDSA générée pour le test : jeton valide, expiré, mauvaise signature, mauvais émetteur, en-tête absent ;
   - validation des variables ;
-  - `apiFetch` et ses messages d'erreur.
+  - `apiFetch` et ses messages d'erreur ;
+  - `/api/account/exists` : adresse valide ou non, nettoyage (espaces, majuscules), limite de 10 vérifications puis code 429.
 - **Test d'isolation RLS** (`npm run test:rls`), sur la branche `dev` uniquement :
   - le propriétaire crée deux espaces et deux profils fictifs ;
   - avec `iwadu_app`, l'utilisateur A ne voit ni les tâches, ni les catégories, ni les profils de B ;
@@ -164,7 +185,8 @@ Neon Auth n'accepte que les origines déclarées : `http://localhost:5173`, l'ad
 
   Le test est ignoré si les variables de `dev` sont absentes.
 - **Navigateur** (Playwright, 360 et 1280 px) :
-  - la page de connexion en clair et en sombre ;
+  - les pages `/connexion` et `/inscription`, en clair et en sombre ;
   - le renvoi vers `/connexion` sans session ;
+  - « Se connecter » avec une adresse sans compte : le message et le lien vers `/inscription` ;
   - le message après la demande de lien.
-- **Steph** : le test de la section 1, sur son téléphone, avec l'adresse Vercel.
+- **Steph** : le test de la section 1, sur son téléphone, avec l'adresse Vercel. Créer le compte avec une adresse (Gmail ou adresse d'entreprise), se déconnecter, puis se reconnecter. Essayer aussi « Se connecter » avec une adresse sans compte.
