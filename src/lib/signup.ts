@@ -1,8 +1,8 @@
 import { z } from 'zod';
-import { normalizeEmail } from './email';
-import { MESSAGES } from './messages';
-import { normalizePhone } from './phone';
-import { isSectorCode, type SectorCode } from './sectors';
+import { normalizeEmail } from './email.js';
+import { MESSAGES } from './messages.js';
+import { normalizePhone } from './phone.js';
+import { isSectorCode, type SectorCode } from './sectors.js';
 
 // Formulaire « Créer un compte » : mêmes règles dans le navigateur et dans l'API.
 export const SIGNUP_MESSAGES = {

@@ -1,4 +1,4 @@
-import { COUNTRIES, findCountry } from './countries';
+import { COUNTRIES, findCountry } from './countries.js';
 
 export type PhoneResult = { ok: true; e164: string } | { ok: false; reason: 'missing' | 'invalid' };
 
