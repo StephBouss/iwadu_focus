@@ -16,6 +16,10 @@ const ClaimsSchema = z.object({
   sub: z.string().min(1),
   email: z.email(),
   name: z.string().nullish(),
+  // Better Auth copie l'utilisateur dans le JWT (emailVerified). Une adresse non vérifiée est refusée ;
+  // l'absence du champ reste acceptée tant qu'un vrai jeton Neon n'a pas été examiné.
+  emailVerified: z.unknown().refine((value) => value !== false).optional(),
+  email_verified: z.unknown().refine((value) => value !== false).optional(),
 });
 
 // Jeton Neon Auth : EdDSA, valable 15 minutes, émetteur et audience égaux à l'origine de Neon Auth.

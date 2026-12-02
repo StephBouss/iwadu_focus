@@ -54,6 +54,15 @@ describe('createTokenVerifier', () => {
   it('refuse un jeton sans e-mail', async () => {
     await expect(verify(await sign({ claims: { email: undefined } }))).rejects.toBeInstanceOf(InvalidTokenError);
   });
+  it('refuse une adresse explicitement non vérifiée', async () => {
+    await expect(verify(await sign({ claims: { emailVerified: false } }))).rejects.toBeInstanceOf(InvalidTokenError);
+    await expect(verify(await sign({ claims: { email_verified: false } }))).rejects.toBeInstanceOf(InvalidTokenError);
+  });
+  it('accepte une adresse vérifiée, ou un jeton sans ce champ', async () => {
+    await expect(verify(await sign({ claims: { emailVerified: true } }))).resolves.toMatchObject({ id: 'user-1' });
+    await expect(verify(await sign({ claims: { email_verified: true } }))).resolves.toMatchObject({ id: 'user-1' });
+    await expect(verify(await sign())).resolves.toMatchObject({ id: 'user-1' });
+  });
   it('refuse un texte qui n’est pas un jeton', async () => {
     await expect(verify('pas-un-jeton')).rejects.toBeInstanceOf(InvalidTokenError);
   });

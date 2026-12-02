@@ -25,4 +25,26 @@ describe('createRateLimiter', () => {
     expect(allow('b')).toBe(true);
     expect(allow('a')).toBe(false);
   });
+  it('ne garde jamais plus de maxKeys adresses : retire les expirées, puis les plus anciennes', () => {
+    let time = 0;
+    const allow = createRateLimiter({ limit: 1, windowMs: 1000, now: () => time, maxKeys: 3 });
+    allow('a');
+    time = 500;
+    allow('b');
+    allow('c');
+    time = 1200;
+    // 'a' a expiré : il est retiré, 'b' et 'c' restent comptés.
+    expect(allow('d')).toBe(true);
+    expect(allow('b')).toBe(false);
+    expect(allow('c')).toBe(false);
+    // Table pleine sans adresse expirée : la moins récemment vue ('d') laisse sa place.
+    expect(allow('e')).toBe(true);
+    expect(allow('d')).toBe(true);
+  });
+  it('résiste à des milliers d’adresses inventées', () => {
+    const allow = createRateLimiter({ limit: 10, windowMs: 600_000, now: () => 0, maxKeys: 100 });
+    for (let i = 0; i < 10_000; i += 1) allow(`ip-${i}`);
+    for (let i = 0; i < 10; i += 1) allow('vraie');
+    expect(allow('vraie')).toBe(false);
+  });
 });

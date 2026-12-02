@@ -21,9 +21,20 @@ type AppEnv = { Variables: { user: AuthUser } };
 
 const AccountCheckSchema = z.object({ email: z.string() });
 
+// Adresse posée par l'hébergeur d'abord : Cloudflare ajoute l'IP à un X-Forwarded-For envoyé par le client,
+// dont la première valeur peut donc être inventée. Vercel écrase X-Forwarded-For et pose x-real-ip.
 function clientIp(header: (name: string) => string | undefined): string {
-  return header('x-forwarded-for')?.split(',')[0]?.trim() || header('x-real-ip') || 'inconnue';
+  return (
+    header('cf-connecting-ip')?.trim() ||
+    header('x-real-ip')?.trim() ||
+    header('x-forwarded-for')?.split(',')[0]?.trim() ||
+    'inconnue'
+  );
 }
+
+// Seuls les chemins Neon Auth dont l'app a besoin passent le relais (lien magique, session, JWT, déconnexion).
+// Les autres méthodes (mot de passe, OAuth, admin…) répondent 404, même si elles sont actives chez Neon.
+const ALLOWED_AUTH_PATHS = new Set(['get-session', 'token', 'sign-in/magic-link', 'magic-link/verify', 'sign-out']);
 
 function describeError(error: unknown): string {
   return error instanceof Error ? `${error.name}: ${error.message}` : 'inconnue';
@@ -46,7 +57,12 @@ export function createApp(deps: AppDeps) {
 
   app.get('/health', (c) => c.json({ ok: true }));
 
-  app.all('/auth/*', (c) => deps.authProxy(c.req.raw));
+  app.all('/auth/*', (c) => {
+    // Même calcul que le relais (auth-proxy.ts) : le chemin contrôlé est celui envoyé à Neon Auth.
+    const path = new URL(c.req.url).pathname.replace(/^\/api\/auth\//, '');
+    if (!ALLOWED_AUTH_PATHS.has(path)) return c.json({ error: MESSAGES.notFound }, 404);
+    return deps.authProxy(c.req.raw);
+  });
 
   app.post('/account/exists', async (c) => {
     c.header('Cache-Control', 'no-store');

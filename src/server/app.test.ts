@@ -104,12 +104,37 @@ describe('POST /api/account/exists', () => {
     expect(accountLimiter).toHaveBeenCalledWith('41.158.1.2');
     expect(deps.accountExists).not.toHaveBeenCalled();
   });
+  it("préfère l'adresse posée par l'hébergeur à X-Forwarded-For", async () => {
+    const cases: [Record<string, string>, string][] = [
+      [{ 'cf-connecting-ip': '41.158.9.9', 'x-real-ip': '10.0.0.2', 'x-forwarded-for': '6.6.6.6, 41.158.9.9' }, '41.158.9.9'],
+      [{ 'x-real-ip': '41.158.3.3', 'x-forwarded-for': '6.6.6.6' }, '41.158.3.3'],
+      [{ 'x-forwarded-for': ' 41.158.1.2 , 10.0.0.1' }, '41.158.1.2'],
+      [{}, 'inconnue'],
+    ];
+    for (const [headers, expected] of cases) {
+      const accountLimiter = vi.fn(() => true);
+      await setup({ accountLimiter }).app.request('/api/account/exists', postJson({ email: 'awa@gmail.com' }, headers));
+      expect(accountLimiter).toHaveBeenCalledWith(expected);
+    }
+  });
 });
 
 describe('relais Neon Auth et adresses inconnues', () => {
-  it('passe /api/auth/* au relais', async () => {
-    const response = await setup().app.request('/api/auth/get-session');
-    expect(await response.json()).toEqual({ proxied: '/api/auth/get-session' });
+  it('passe au relais les chemins du lien magique, de la session et de la déconnexion', async () => {
+    const { app } = setup();
+    for (const path of ['get-session', 'token', 'sign-in/magic-link', 'magic-link/verify', 'sign-out']) {
+      const response = await app.request(`/api/auth/${path}?disableCookieCache=true`, { method: path.startsWith('sign') ? 'POST' : 'GET' });
+      expect(await response.json()).toEqual({ proxied: `/api/auth/${path}` });
+    }
+  });
+  it('bloque les autres chemins Neon Auth avec un 404 en français', async () => {
+    const { app, deps } = setup();
+    for (const path of ['sign-up/email', 'sign-in/email', 'sign-in/social', 'admin/list-users', 'get-session/', 'sign-up%2Femail', 'update-user']) {
+      const response = await app.request(`/api/auth/${path}`, { method: 'POST' });
+      expect(response.status).toBe(404);
+      expect(await response.json()).toEqual({ error: MESSAGES.notFound });
+    }
+    expect(deps.authProxy).not.toHaveBeenCalled();
   });
   it('répond 404 en français', async () => {
     const response = await setup().app.request('/api/inconnue');
