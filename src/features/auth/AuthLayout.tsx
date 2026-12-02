@@ -11,7 +11,7 @@ export function AuthLayout({ title, children }: { title: string; children: React
         <div className="text-center">
           <Logo />
         </div>
-        <GlassCard className="flex flex-col gap-5">
+        <GlassCard variant="panel" className="flex flex-col gap-5">
           <h1 className="text-2xl font-semibold">{title}</h1>
           {children}
         </GlassCard>

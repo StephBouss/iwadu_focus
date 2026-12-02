@@ -9,6 +9,7 @@ import { EmptyState } from '../../components/ui/EmptyState';
 import { GlassCard } from '../../components/ui/GlassCard';
 import { GlassSheet } from '../../components/ui/GlassSheet';
 import { MicButton } from '../../components/ui/MicButton';
+import { Panel } from '../../components/ui/Panel';
 import { QuadrantCard } from '../../components/ui/QuadrantCard';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { StatusChip } from '../../components/ui/StatusChip';
@@ -80,12 +81,13 @@ export function DesignPage() {
         </div>
       </Section>
 
-      <Section title="Verre">
-        <div className="grid gap-3 sm:grid-cols-3">
-          <GlassCard>Verre clair : surface principale, floutée.</GlassCard>
-          <div className="glass-strong surface-dark p-5">Verre foncé : quadrant Déléguer.</div>
-          <div className="glass-tile p-5">Verre sans flou : élément posé dans une carte.</div>
-        </div>
+      <Section title="Panneau et cartes">
+        <p className="text-fg-muted">Le panneau floute et regroupe ; les cartes posées dedans restent nettes. Utilise le choix du thème en haut pour voir le mode sombre.</p>
+        <Panel className="grid gap-3 sm:grid-cols-3">
+          <GlassCard>Carte : posée dans un panneau, sans flou.</GlassCard>
+          <GlassCard>Deuxième carte du même panneau.</GlassCard>
+          <div className="glass-strong surface-dark rounded-2xl p-5">Verre foncé : quadrant Déléguer.</div>
+        </Panel>
       </Section>
 
       <Section title="Boutons">
@@ -112,7 +114,7 @@ export function DesignPage() {
       </Section>
 
       <Section title="Cartes de tâche">
-        <div className="grid gap-3 lg:grid-cols-3">
+        <Panel className="grid gap-3 lg:grid-cols-3">
           <TaskCard
             title="Carte de visite client Ogooué"
             dueLabel="Vendredi"
@@ -126,14 +128,14 @@ export function DesignPage() {
             status={taskStatus}
             onComplete={() => setTaskStatus('done')}
           />
-        </div>
+        </Panel>
         <Button variant="secondary" className="self-start" onClick={() => setTaskStatus('in_progress')}>
           Réinitialiser la tâche
         </Button>
       </Section>
 
       <Section title="Quadrants">
-        <div className="grid grid-cols-2 gap-2 min-[22.5rem]:gap-3 lg:grid-cols-4">
+        <Panel className="grid grid-cols-2 gap-2 min-[22.5rem]:gap-3 lg:grid-cols-4">
           {QUADRANTS.map((quadrant) => (
             <QuadrantCard key={quadrant} quadrant={quadrant} count={landing.quadrant === quadrant ? 1 : 0}>
               {landing.quadrant === quadrant ? (
@@ -143,14 +145,14 @@ export function DesignPage() {
               )}
             </QuadrantCard>
           ))}
-        </div>
+        </Panel>
         <Button variant="secondary" className="self-start" onClick={classify}>
           Classer une tâche
         </Button>
       </Section>
 
       <Section title="Graphiques">
-        <div key={replay} className="grid gap-3 sm:grid-cols-2">
+        <Panel key={replay} className="grid gap-3 sm:grid-cols-2">
           <GlassCard className="flex flex-wrap justify-around gap-4">
             <ProgressRing done={3} planned={5} label="En cours" />
             <ProgressRing done={4} planned={4} label="Journée finie" />
@@ -166,7 +168,7 @@ export function DesignPage() {
           <GlassCard>
             <Sparkline values={[2, 4, 3, 5, 6, 4, 7]} label="Tâches terminées sur 7 jours" />
           </GlassCard>
-        </div>
+        </Panel>
         <Button variant="secondary" className="self-start" onClick={() => setReplay((r) => r + 1)}>
           Rejouer les animations
         </Button>
@@ -186,16 +188,18 @@ export function DesignPage() {
       </Section>
 
       <Section title="Chargement">
-        <div role="status" className="flex flex-col gap-2">
+        <Panel role="status" className="gap-2">
           <span className="sr-only">Chargement…</span>
           <Skeleton className="h-6 w-2/3" />
           <Skeleton className="h-20" />
           <Skeleton className="h-20" />
-        </div>
+        </Panel>
       </Section>
 
       <Section title="État vide">
-        <EmptyState title="Rien d'urgent aujourd'hui." message="Ajoute une tâche ou dicte-la." action={<Button>Ajouter une tâche</Button>} />
+        <Panel>
+          <EmptyState title="Rien d'urgent aujourd'hui." message="Ajoute une tâche ou dicte-la." action={<Button>Ajouter une tâche</Button>} />
+        </Panel>
       </Section>
     </div>
   );
