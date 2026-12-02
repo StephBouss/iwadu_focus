@@ -46,10 +46,10 @@ export function QuadrantDonut({ counts, label, size = 96 }: QuadrantDonutProps) 
         </text>
       </svg>
       <figcaption className="sr-only">{label}</figcaption>
-      <ul className="grid grid-cols-2 gap-x-3 gap-y-1 text-sm" aria-hidden="true">
+      <ul className="flex flex-wrap justify-center gap-x-4 gap-y-1 text-sm" aria-hidden="true">
         {QUADRANTS.map((q) => (
-          <li key={q} className="flex items-center gap-1.5">
-            <span className="size-2.5 rounded-full" style={{ background: SEGMENT_STYLES[q].stroke, opacity: SEGMENT_STYLES[q].opacity }} />
+          <li key={q} className="flex items-center gap-1.5 whitespace-nowrap">
+            <span className="size-2.5 shrink-0 rounded-full" style={{ background: SEGMENT_STYLES[q].stroke, opacity: SEGMENT_STYLES[q].opacity }} />
             <span>{QUADRANT_LABELS[q]}</span>
             <span className="font-semibold tabular-nums">{counts[q]}</span>
           </li>

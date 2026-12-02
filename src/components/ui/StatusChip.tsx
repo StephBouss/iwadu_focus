@@ -11,7 +11,7 @@ const STATUS_CLASSES: Record<TaskStatus, string> = {
 
 export function StatusChip({ status, onClick }: { status: TaskStatus; onClick?: () => void }) {
   const chip = (
-    <span className={cx('inline-flex min-h-6 items-center rounded-full px-2.5 text-sm font-semibold', STATUS_CLASSES[status])}>
+    <span className={cx('inline-flex whitespace-nowrap min-h-6 items-center rounded-full px-2.5 text-sm font-semibold', STATUS_CLASSES[status])}>
       {STATUS_LABELS[status]}
     </span>
   );

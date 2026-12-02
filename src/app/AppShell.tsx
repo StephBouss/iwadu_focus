@@ -39,25 +39,25 @@ export function AppShell() {
         </Button>
       </aside>
 
-      <main className="mx-auto min-h-dvh max-w-3xl px-4 pb-[calc(env(safe-area-inset-bottom)+10rem)] pt-[calc(env(safe-area-inset-top)+1.5rem)] lg:ml-68 lg:max-w-none lg:px-10 lg:pb-10">
+      <main className="mx-auto min-h-dvh max-w-3xl px-4 pb-[calc(env(safe-area-inset-bottom)+8rem)] pt-[calc(env(safe-area-inset-top)+1.5rem)] lg:ml-68 lg:max-w-none lg:px-10 lg:pb-10">
         <div key={location.pathname} className="animate-fade">
           <Outlet />
         </div>
       </main>
 
-      <div className="fixed bottom-[calc(env(safe-area-inset-bottom)+5.5rem)] left-1/2 z-40 -translate-x-1/2 lg:hidden">
+      <div className="fixed bottom-[calc(env(safe-area-inset-bottom)+2.75rem)] left-1/2 z-40 -translate-x-1/2 lg:hidden">
         <MicButton mode="dialog" onClick={() => setMicOpen(true)} />
       </div>
 
       <GlassBar label="Navigation principale" className="lg:hidden">
-        <ul className="grid grid-cols-4">
+        <ul className="grid grid-cols-[1fr_1fr_4.25rem_1fr_1fr] [&>li:nth-child(3)]:col-start-4">
           {NAV_ITEMS.map(({ to, label, Icon }) => (
             <li key={to}>
               <NavLink
                 to={to}
                 end={to === '/'}
                 className={({ isActive }) =>
-                  cx('flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-2xl text-xs', isActive && 'bg-fg/10 font-semibold')
+                  cx('flex min-h-14 flex-col items-center justify-center gap-0.5 whitespace-nowrap rounded-2xl text-[0.6875rem] tracking-tight', isActive && 'bg-fg/10 font-semibold')
                 }
               >
                 <Icon className="size-6" />

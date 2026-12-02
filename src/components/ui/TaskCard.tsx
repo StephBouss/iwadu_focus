@@ -19,8 +19,8 @@ export type TaskCardProps = {
 export function TaskCard({ title, dueLabel, status, overdue = false, blocked = false, details, onComplete, className }: TaskCardProps) {
   const done = status === 'done';
   return (
-    <article className={cx('glass flex flex-col gap-2 p-4', className)}>
-      <div className="flex items-start gap-3">
+    <article className={cx('glass @container flex flex-col gap-2 p-3 @[16rem]:p-4', className)}>
+      <div className="flex flex-col items-start gap-2 @[16rem]:flex-row @[16rem]:gap-3">
         <button
           type="button"
           onClick={onComplete}
@@ -33,8 +33,8 @@ export function TaskCard({ title, dueLabel, status, overdue = false, blocked = f
         >
           {done ? <IconCheck key="done" className="animate-check size-6" /> : <IconCheck className="size-5" />}
         </button>
-        <div className="min-w-0 flex-1">
-          <h3 className={cx('font-sans text-base font-semibold leading-snug', done && 'text-fg-muted line-through')}>{title}</h3>
+        <div className="w-full min-w-0 flex-1">
+          <h3 className={cx('font-sans text-base font-semibold leading-snug break-words', done && 'text-fg-muted line-through')}>{title}</h3>
           <div className="mt-1.5 flex flex-wrap items-center gap-2 text-sm">
             {dueLabel && <span className="tabular-nums text-fg-muted">{dueLabel}</span>}
             <StatusChip status={status} />
@@ -44,7 +44,7 @@ export function TaskCard({ title, dueLabel, status, overdue = false, blocked = f
         </div>
       </div>
       {details && (
-        <details className="pl-14">
+        <details className="@[16rem]:pl-14">
           <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold">Plus de détails</summary>
           <div className="pb-2 text-sm text-fg-muted">{details}</div>
         </details>

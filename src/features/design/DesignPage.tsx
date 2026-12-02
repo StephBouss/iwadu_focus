@@ -133,7 +133,7 @@ export function DesignPage() {
       </Section>
 
       <Section title="Quadrants">
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2 min-[22.5rem]:gap-3 lg:grid-cols-4">
           {QUADRANTS.map((quadrant) => (
             <QuadrantCard key={quadrant} quadrant={quadrant} count={landing.quadrant === quadrant ? 1 : 0}>
               {landing.quadrant === quadrant ? (
@@ -150,8 +150,8 @@ export function DesignPage() {
       </Section>
 
       <Section title="Graphiques">
-        <div key={replay} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <GlassCard className="flex justify-around">
+        <div key={replay} className="grid gap-3 sm:grid-cols-2">
+          <GlassCard className="flex flex-wrap justify-around gap-4">
             <ProgressRing done={3} planned={5} label="En cours" />
             <ProgressRing done={4} planned={4} label="Journée finie" />
           </GlassCard>
