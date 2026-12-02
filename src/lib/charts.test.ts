@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { barRatio, donutSegments, ringOffset, sparklineCoords, timeBarLevel } from './charts';
+import { barRatio, donutSegments, ringOffset, sparklineAreaPath, sparklineCoords, timeBarLevel } from './charts';
 
 describe('ringOffset', () => {
   it("laisse la part non faite de l'anneau", () => {
@@ -76,5 +76,24 @@ describe('sparklineCoords', () => {
   });
   it('ne renvoie rien sans valeur', () => {
     expect(sparklineCoords([], 100, 20)).toEqual([]);
+  });
+});
+
+describe('sparklineAreaPath', () => {
+  it("ferme l'aire sous la courbe jusqu'en bas", () => {
+    expect(
+      sparklineAreaPath(
+        [
+          { x: 0, y: 20 },
+          { x: 50, y: 10 },
+          { x: 100, y: 0 },
+        ],
+        20,
+      ),
+    ).toBe('M0,20 L50,10 L100,0 L100,20 L0,20 Z');
+  });
+  it("ne dessine pas d'aire avec moins de deux points", () => {
+    expect(sparklineAreaPath([{ x: 50, y: 0 }], 20)).toBe('');
+    expect(sparklineAreaPath([], 20)).toBe('');
   });
 });

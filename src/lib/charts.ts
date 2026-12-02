@@ -49,3 +49,11 @@ export function sparklineCoords(values: number[], width: number, height: number,
     y: pad + innerH * (1 - value / max),
   }));
 }
+
+export function sparklineAreaPath(coords: Array<{ x: number; y: number }>, height: number): string {
+  const first = coords[0];
+  const last = coords.at(-1);
+  if (coords.length < 2 || !first || !last) return '';
+  const line = coords.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x},${p.y}`).join(' ');
+  return `${line} L${last.x},${height} L${first.x},${height} Z`;
+}
