@@ -1,0 +1,11 @@
+# Copie ce fichier en .dev.vars (jamais commité), puis remplis les 3 premières valeurs.
+# Adresse de connexion de la branche dev, rôle neondb_owner (console Neon > Connect)
+DATABASE_URL_DEV_OWNER=
+# Adresse de connexion de la branche main, rôle neondb_owner
+DATABASE_URL_MAIN_OWNER=
+# Adresse Neon Auth de la branche dev (console Neon > Auth > Configuration)
+NEON_AUTH_URL=
+# Les 3 valeurs suivantes sont créées par « npm run secrets:init ».
+IWADU_APP_PASSWORD=
+NEON_AUTH_COOKIE_SECRET=
+DATABASE_URL_APP=
