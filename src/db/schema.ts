@@ -14,6 +14,8 @@ import {
   type AnyPgColumn,
   type PgColumn,
 } from 'drizzle-orm/pg-core';
+import { SECTOR_CODES } from '../lib/sectors.js';
+import { NAME_MAX_LENGTH } from '../lib/signup.js';
 import { QUADRANTS, ROLES, TASK_SOURCES, TASK_STATUSES } from '../lib/types.js';
 
 // Tables de la section 6 du PRD. Les droits et la RLS sont dans drizzle/0001_security.sql.
@@ -212,6 +214,27 @@ export const invitations = pgTable(
     createdAt: createdAt(),
   },
   (table) => [check('invitations_role_check', oneOf(table.role, ROLES))],
+);
+
+// Création de compte : informations gardées entre l'envoi du lien magique et le premier /api/me (24 h au plus).
+// Aucun accès direct pour iwadu_app : seulement save_pending_signup() et claim_pending_signup() (0002).
+export const pendingSignups = pgTable(
+  'pending_signups',
+  {
+    email: text('email').primaryKey(),
+    firstName: text('first_name').notNull(),
+    lastName: text('last_name').notNull(),
+    phone: text('phone').notNull(),
+    sector: text('sector').notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    check('pending_signups_email_check', sql`${table.email} = lower(${table.email}) and position('@' in ${table.email}) > 1`),
+    check('pending_signups_first_name_check', sql`char_length(${table.firstName}) between 1 and ${sql.raw(String(NAME_MAX_LENGTH))}`),
+    check('pending_signups_last_name_check', sql`char_length(${table.lastName}) between 1 and ${sql.raw(String(NAME_MAX_LENGTH))}`),
+    check('pending_signups_phone_check', sql`${table.phone} ~ '^\\+[1-9][0-9]{4,14}$'`),
+    check('pending_signups_sector_check', oneOf(table.sector, SECTOR_CODES)),
+  ],
 );
 
 // Tables créées vides pour la suite (structure seulement).

@@ -10,7 +10,18 @@ const ownerUrl = vars.DATABASE_URL_DEV_OWNER;
 const appUrl = vars.DATABASE_URL_APP;
 
 const run = randomUUID().slice(0, 8);
-const users = { a: `rls-a-${run}`, b: `rls-b-${run}`, admin: `rls-admin-${run}`, newcomer: `rls-new-${run}` };
+const users = {
+  a: `rls-a-${run}`,
+  b: `rls-b-${run}`,
+  admin: `rls-admin-${run}`,
+  newcomer: `rls-new-${run}`,
+  signupA: `rls-signup-a-${run}`,
+  signupB: `rls-signup-b-${run}`,
+  signupOld: `rls-signup-old-${run}`,
+  signupProfile: `rls-signup-profile-${run}`,
+};
+// asUser pose l'e-mail `${userId}@example.invalid` : les lignes en attente utilisent la même adresse.
+const emailOf = (userId: string) => `${userId}@example.invalid`;
 const ids = {
   teamA: randomUUID(),
   teamB: randomUUID(),
@@ -31,7 +42,7 @@ describe.skipIf(!ownerUrl || !appUrl)('isolation RLS (branche dev)', () => {
     try {
       await client.query('begin');
       if (userId) {
-        await client.query("select set_config('app.user_id', $1, true), set_config('app.user_email', $2, true)", [userId, `${userId}@example.invalid`]);
+        await client.query("select set_config('app.user_id', $1, true), set_config('app.user_email', $2, true)", [userId, emailOf(userId)]);
       }
       return await fn(client);
     } finally {
@@ -65,6 +76,7 @@ describe.skipIf(!ownerUrl || !appUrl)('isolation RLS (branche dev)', () => {
       await owner.query('delete from tasks where team_id = any($1)', [[ids.teamA, ids.teamB]]);
       await owner.query('delete from teams where id = any($1)', [[ids.teamA, ids.teamB]]);
       await owner.query('delete from profiles where user_id = any($1)', [Object.values(users)]);
+      await owner.query('delete from pending_signups where email = any($1)', [Object.values(users).map(emailOf)]);
       await owner.end();
     }
     await app?.end();
@@ -76,11 +88,13 @@ describe.skipIf(!ownerUrl || !appUrl)('isolation RLS (branche dev)', () => {
         (select count(*) from pg_policies p where p.schemaname = 'public' and p.tablename = c.relname)::int as policies
       from pg_class c join pg_namespace n on n.oid = c.relnamespace
       where n.nspname = 'public' and c.relkind = 'r'`);
-    expect(rows).toHaveLength(18);
+    expect(rows).toHaveLength(19);
     for (const row of rows) {
       expect(row.relrowsecurity, row.relname).toBe(true);
       expect(row.relforcerowsecurity, row.relname).toBe(false);
-      expect(row.policies, row.relname).toBeGreaterThan(0);
+      // pending_signups n'a volontairement aucune politique : seules ses deux fonctions y touchent.
+      if (row.relname === 'pending_signups') expect(row.policies, row.relname).toBe(0);
+      else expect(row.policies, row.relname).toBeGreaterThan(0);
     }
   });
 
@@ -164,5 +178,72 @@ describe.skipIf(!ownerUrl || !appUrl)('isolation RLS (branche dev)', () => {
       expect(rows[0]?.exists).toBe(false);
     });
     await expect(asUser(null, (client) => client.query('select 1 from neon_auth."user" limit 1'))).rejects.toThrow(/permission denied/);
+  });
+
+  describe('inscriptions en attente', () => {
+    // Hors transaction annulée : la ligne doit survivre jusqu'à l'appel de claim, comme entre le formulaire et le lien.
+    const save = (userId: string, phone = '+24106123456') =>
+      app.query("select public.save_pending_signup($1, 'Awa', 'Ndong', $2, 'sante')", [emailOf(userId), phone]);
+    const claim = (userId: string | null) => asUser(userId, async (client) => (await client.query('select * from public.claim_pending_signup()')).rows);
+
+    it("interdit à iwadu_app de lire ou d'écrire pending_signups directement", async () => {
+      for (const query of [
+        'select count(*) from pending_signups',
+        "insert into pending_signups (email, first_name, last_name, phone, sector) values ('x@example.invalid', 'X', 'Y', '+33612345678', 'autre')",
+        "update pending_signups set phone = '+33612345678'",
+        'delete from pending_signups',
+      ]) {
+        await expect(asUser(users.a, (client) => client.query(query)), query).rejects.toThrow(/permission denied/);
+      }
+      const { rows } = await owner.query(
+        "select has_table_privilege('iwadu_app', 'public.pending_signups', 'SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER') as any_privilege",
+      );
+      expect(rows[0]?.any_privilege).toBe(false);
+    });
+
+    it("remplace la ligne d'un même e-mail et refuse une valeur hors règle", async () => {
+      await save(users.signupA, '+33612345678');
+      await save(users.signupA);
+      const { rows } = await owner.query('select phone from pending_signups where email = $1', [emailOf(users.signupA)]);
+      expect(rows).toEqual([{ phone: '+24106123456' }]);
+      await expect(app.query("select public.save_pending_signup('z@example.invalid', 'Z', 'Z', '0612', 'autre')")).rejects.toThrow(/check constraint/);
+      await expect(app.query("select public.save_pending_signup('z@example.invalid', 'Z', 'Z', '+33612345678', 'pirate')")).rejects.toThrow(
+        /check constraint/,
+      );
+    });
+
+    it("ne rend que la ligne de l'e-mail du jeton", async () => {
+      await save(users.signupA);
+      await save(users.signupB, '+33612345678');
+      expect(await claim(null)).toEqual([]);
+      expect(await claim(users.a)).toEqual([]);
+      expect(await claim(users.signupB)).toEqual([{ first_name: 'Awa', last_name: 'Ndong', phone: '+33612345678', sector: 'sante' }]);
+      // claim a été annulé avec sa transaction : la ligne de A est toujours là, celle de B aussi.
+      const { rows } = await owner.query('select email from pending_signups where email = any($1) order by email', [
+        [emailOf(users.signupA), emailOf(users.signupB)],
+      ]);
+      expect(rows).toHaveLength(2);
+    });
+
+    it("supprime la ligne qu'elle rend", async () => {
+      await save(users.signupA);
+      const client = await app.connect();
+      try {
+        await client.query("select set_config('app.user_email', $1, false)", [emailOf(users.signupA)]);
+        expect((await client.query('select * from public.claim_pending_signup()')).rows).toHaveLength(1);
+        expect((await client.query('select * from public.claim_pending_signup()')).rows).toHaveLength(0);
+      } finally {
+        await client.query("select set_config('app.user_email', '', false)");
+        client.release();
+      }
+    });
+
+    it("ne rend pas une ligne de plus de 24 h", async () => {
+      await owner.query(
+        "insert into pending_signups (email, first_name, last_name, phone, sector, created_at) values ($1, 'Vieux', 'Compte', '+33612345678', 'autre', now() - interval '25 hours')",
+        [emailOf(users.signupOld)],
+      );
+      expect(await claim(users.signupOld)).toEqual([]);
+    });
   });
 });
