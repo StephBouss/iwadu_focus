@@ -5,7 +5,7 @@ import { MESSAGES } from '../../lib/messages';
 const getSession = vi.fn();
 vi.mock('../../lib/auth-client', () => ({ authClient: { getSession: (...args: unknown[]) => getSession(...args) } }));
 
-const { getAccessToken } = await import('./auth-actions');
+const { getAccessToken, savePendingSignup } = await import('./auth-actions');
 
 const JWT = 'eyJhbGciOiJFZERTQSJ9.eyJzdWIiOiJ1In0.c2lnbg';
 const session = (token: string) => ({ data: { session: { token }, user: { id: 'u' } }, error: null });
@@ -36,5 +36,23 @@ describe('getAccessToken', () => {
     expect(error).toBeInstanceOf(ApiError);
     expect(error).toMatchObject({ message: MESSAGES.unavailable, status: 503 });
     expect(getSession).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('savePendingSignup', () => {
+  const INPUT = { firstName: 'Awa', lastName: 'Ndong', email: 'awa@gmail.com', country: 'GA', phone: '06123456', sector: 'sante' };
+
+  it("envoie le formulaire à l'API avant le lien magique", async () => {
+    const fetchMock = vi.fn(async () => Response.json({ ok: true }));
+    vi.stubGlobal('fetch', fetchMock);
+    await expect(savePendingSignup(INPUT)).resolves.toBeUndefined();
+    expect(fetchMock).toHaveBeenCalledWith('/api/signup/pending', expect.objectContaining({ method: 'POST', body: JSON.stringify(INPUT) }));
+    vi.unstubAllGlobals();
+  });
+
+  it('remonte le refus « compte existant » avec son statut', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ error: MESSAGES.accountExists }, { status: 409 })));
+    await expect(savePendingSignup(INPUT)).rejects.toMatchObject({ message: MESSAGES.accountExists, status: 409 });
+    vi.unstubAllGlobals();
   });
 });

@@ -1,8 +1,9 @@
 import { ApiError, apiFetch } from '../../lib/api';
-import { AccountExistsSchema } from '../../lib/api-schemas';
+import { AccountExistsSchema, PendingSignupSavedSchema } from '../../lib/api-schemas';
 import { authClient } from '../../lib/auth-client';
 import { asJwt } from '../../lib/jwt-shape';
 import { MESSAGES } from '../../lib/messages';
+import type { SignupInput } from '../../lib/signup';
 
 // Les types de @neon/auth 0.8.2 n'exposent pas signIn.magicLink, alors que le plugin est bien chargé à l'exécution.
 type MagicLinkInput = { email: string; name?: string; callbackURL: string; errorCallbackURL: string };
@@ -34,6 +35,11 @@ export async function getAccessToken(): Promise<string | null> {
 export async function accountExists(email: string): Promise<boolean> {
   const { exists } = await apiFetch('/api/account/exists', AccountExistsSchema, { method: 'POST', body: { email } });
   return exists;
+}
+
+// Garde le formulaire « Créer un compte » côté serveur jusqu'au clic sur le lien (409 si le compte existe déjà).
+export async function savePendingSignup(input: SignupInput): Promise<void> {
+  await apiFetch('/api/signup/pending', PendingSignupSavedSchema, { method: 'POST', body: input });
 }
 
 // Le prénom n'est envoyé qu'à la création de compte : Neon Auth crée le compte quand le lien est touché.
