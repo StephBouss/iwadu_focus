@@ -1,0 +1,77 @@
+import { useState } from 'react';
+import { NavLink, Outlet, useLocation } from 'react-router';
+import { AppBackground } from '../components/ui/AppBackground';
+import { Button } from '../components/ui/Button';
+import { GlassBar } from '../components/ui/GlassBar';
+import { GlassSheet } from '../components/ui/GlassSheet';
+import { IconMic } from '../components/ui/icons';
+import { Logo } from '../components/ui/Logo';
+import { MicButton } from '../components/ui/MicButton';
+import { cx } from '../lib/cx';
+import { NAV_ITEMS } from './nav';
+
+export function AppShell() {
+  const location = useLocation();
+  const [micOpen, setMicOpen] = useState(false);
+
+  return (
+    <>
+      <AppBackground />
+
+      <aside className="glass fixed inset-y-4 left-4 z-30 hidden w-60 flex-col gap-2 p-4 lg:flex">
+        <Logo className="mb-6 px-3" />
+        <nav aria-label="Menu principal" className="flex flex-col gap-1">
+          {NAV_ITEMS.map(({ to, label, Icon }) => (
+            <NavLink
+              key={to}
+              to={to}
+              end={to === '/'}
+              className={({ isActive }) => cx('flex min-h-11 items-center gap-3 rounded-2xl px-3', isActive && 'bg-fg/10 font-semibold')}
+            >
+              <Icon className="size-5" />
+              {label}
+            </NavLink>
+          ))}
+        </nav>
+        <Button variant="secondary" className="mt-auto" onClick={() => setMicOpen(true)}>
+          <IconMic className="size-5" />
+          Dicter une tâche
+        </Button>
+      </aside>
+
+      <main className="mx-auto min-h-dvh max-w-3xl px-4 pb-[calc(env(safe-area-inset-bottom)+10rem)] pt-[calc(env(safe-area-inset-top)+1.5rem)] lg:ml-68 lg:max-w-none lg:px-10 lg:pb-10">
+        <div key={location.pathname} className="animate-fade">
+          <Outlet />
+        </div>
+      </main>
+
+      <MicButton
+        className="fixed bottom-[calc(env(safe-area-inset-bottom)+5.5rem)] left-1/2 -translate-x-1/2 lg:hidden"
+        onClick={() => setMicOpen(true)}
+      />
+
+      <GlassBar label="Navigation principale" className="lg:hidden">
+        <ul className="grid grid-cols-4">
+          {NAV_ITEMS.map(({ to, label, Icon }) => (
+            <li key={to}>
+              <NavLink
+                to={to}
+                end={to === '/'}
+                className={({ isActive }) =>
+                  cx('flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-2xl text-xs', isActive && 'bg-fg/10 font-semibold')
+                }
+              >
+                <Icon className="size-6" />
+                {label}
+              </NavLink>
+            </li>
+          ))}
+        </ul>
+      </GlassBar>
+
+      <GlassSheet open={micOpen} onClose={() => setMicOpen(false)} title="Dictée vocale">
+        <p>La dictée d'une tâche arrive à l'étape 2.</p>
+      </GlassSheet>
+    </>
+  );
+}
