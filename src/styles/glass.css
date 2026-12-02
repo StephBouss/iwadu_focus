@@ -31,10 +31,10 @@
 
   /* Surfaces à couleur fixe : on y force les variables du mode correspondant. */
   .surface-light {
-    --fg: #091C18;
+    --fg: var(--color-ink);
     --fg-muted: #3E4C48;
-    --attention-fg: #8A5A00;
-    --focus-ring: #091C18;
+    --attention-fg: var(--color-attention-text);
+    --focus-ring: var(--color-ink);
     --glass-bg: rgba(255, 255, 255, 0.55);
     --glass-border: rgba(255, 255, 255, 0.7);
     color: var(--fg);
@@ -43,7 +43,7 @@
   .surface-dark {
     --fg: #FFFFFF;
     --fg-muted: rgba(255, 255, 255, 0.72);
-    --attention-fg: #FFC21A;
+    --attention-fg: var(--color-attention);
     --focus-ring: #FFFFFF;
     --glass-bg: rgba(255, 255, 255, 0.08);
     --glass-border: rgba(255, 255, 255, 0.14);
@@ -87,7 +87,7 @@
 
   @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
     .glass { background: var(--glass-fallback); }
-    .glass-strong { background: #091C18; }
+    .glass-strong { background: var(--color-ink); }
   }
 
   @media (prefers-reduced-transparency: reduce) {
@@ -96,6 +96,6 @@
       backdrop-filter: none;
     }
     .glass { background: var(--glass-fallback); }
-    .glass-strong { background: #091C18; }
+    .glass-strong { background: var(--color-ink); }
   }
 }
