@@ -78,7 +78,7 @@ Références : `CLAUDE.md` (Stack, Règles absolues 1, 2 et 6), `docs/PRD-MVP.md
 | `vercel.json` | `/api/*` est réécrit vers la fonction `/api` (l’adresse d’origine reste visible pour Hono) ; toute autre adresse renvoie `index.html` (équivalent de `public/_redirects`, qui reste pour Cloudflare) |
 | `src/lib/auth-client.ts` | Client Neon Auth du navigateur (`createAuthClient` de `@neon/auth`), branché sur `<origine>/api/auth` : demande de lien magique, session, jeton, déconnexion |
 | `src/lib/api.ts` | `apiFetch(path)` : ajoute le jeton, transforme les erreurs en messages français |
-| `src/server/account.ts` | `POST /api/account/exists` (sans session) : reçoit `{ email }`, valide l'adresse (Zod), appelle la fonction SQL `account_exists(email)` et renvoie `{ exists: boolean }`. Limité à 10 vérifications par adresse IP toutes les 10 minutes (au-delà : code 429) |
+| `src/server/rate-limit.ts` | Limite de 10 vérifications par adresse IP toutes les 10 minutes pour `POST /api/account/exists` (route déclarée dans `app.ts`). La route reçoit `{ email }`, valide l’adresse (Zod), appelle la fonction SQL `account_exists(email)` et renvoie `{ exists: boolean }` ; au-delà de la limite : code 429 |
 | `src/features/auth/LoginPage.tsx` | Route `/connexion` : « Se connecter » (e-mail). Lien vers « Créer un compte » |
 | `src/features/auth/SignupPage.tsx` | Route `/inscription` : « Créer un compte » (prénom et e-mail). Lien vers « Se connecter » |
 | `src/app/RequireAuth.tsx` | Protège les onglets (`/connexion` et `/inscription` restent publiques). Sans session, renvoie vers `/connexion`. Pendant la vérification, affiche un `Skeleton` |
@@ -91,7 +91,8 @@ Références : `CLAUDE.md` (Stack, Règles absolues 1, 2 et 6), `docs/PRD-MVP.md
 - `jose` ;
 - `zod` ;
 - `@neon/auth` (version exacte `0.8.2`), le kit officiel de Neon Auth, pour le client du navigateur et le relais ;
-- `tsx`, pour les scripts.
+- `tsx`, pour les scripts ;
+- `@hono/node-server` (développement seulement), pour servir l’API dans le serveur Vite.
 
 ## 5. Base de données
 
