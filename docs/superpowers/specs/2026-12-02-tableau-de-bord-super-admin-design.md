@@ -71,6 +71,13 @@ Un seul écran, une seule route de lecture : `/admin` fait un appel à `GET /api
   - appelle `admin_invite_tester` et renvoie `{ invitation, link }` ;
   - le lien est `<origine du site>/inscription?invitation=<id>` ; en attendant F01, la page d'inscription ignore ce paramètre et le testeur crée simplement son compte ;
   - erreurs claires : invitation déjà en attente pour cet e-mail (409), données invalides (400).
+- **Taux de change** (décision de Steph : « le change actuel ») :
+  - le FCFA (XAF) est arrimé à l'euro : `EUR_TO_XAF = 655.957`, taux officiel fixe ;
+  - le serveur lit le taux euro / dollar de la Banque centrale européenne via Frankfurter (`https://api.frankfurter.app/latest?from=USD&to=EUR`, gratuit, sans clé, aucune donnée personnelle envoyée), réponse validée par Zod ;
+  - `usdToXaf = (EUR pour 1 USD) × 655.957`, calculé dans `src/lib/exchange-rate.ts` (fonction pure, testée) ;
+  - le résultat est gardé en mémoire 12 heures (`src/server/exchange-rate.ts`, avec `fetch` standard pour rester neutre vis-à-vis de l'hébergeur) ;
+  - délai d'attente de 3 secondes ; en cas d'échec, dernier taux connu, sinon taux de secours `600` marqué `approximate: true` ; l'écran affiche alors « taux approximatif » ;
+  - `overview` renvoie `exchangeRate: { usdToXaf, date, approximate }`.
 - Les réponses sont décrites par des schémas Zod dans `src/lib/api-schemas.ts` et validées côté navigateur.
 
 ## 4. Interface
@@ -80,7 +87,7 @@ Un seul écran, une seule route de lecture : `/admin` fait un appel à `GET /api
 - **Fichiers** : `src/features/admin/AdminPage.tsx`, `StatTiles.tsx`, `BreakdownBars.tsx`, `UsersList.tsx`, `FeedbackList.tsx`, `InviteSheet.tsx`, `InvitationsList.tsx`.
 - **Contenu de l'écran**, de haut en bas :
   1. Titre « Administration » et une seule action principale : bouton vert « Inviter un testeur ».
-  2. Quatre chiffres clés en `GlassCard` : Inscrits · Actifs sur 7 jours · Tâches créées · Coût de l'IA ce mois-ci. Le coût affiche l'USD (2 décimales) et l'équivalent en FCFA (`25 000 FCFA`), avec le taux dans une constante `USD_TO_XAF = 600` de `src/lib/admin-stats.ts`, indiqué comme approximatif.
+  2. Quatre chiffres clés en `GlassCard` : Inscrits · Actifs sur 7 jours · Tâches créées · Coût de l'IA ce mois-ci. Le coût affiche l'USD (2 décimales) et l'équivalent en FCFA (`25 000 FCFA`) au taux du jour, avec sous le chiffre « Taux du <date> : 1 USD = <n> FCFA » (voir « Taux de change » ci-dessous).
   3. Inscrits par domaine et par poste : barres horizontales en SVG fait maison, encre sur verre, sans couleur de sens.
   4. Utilisateurs : sur téléphone, une carte par personne ; à partir de 768 px, un tableau. Une personne inactive depuis plus de 7 jours porte une pastille jaune « Inactif ».
   5. Avis des testeurs : auteur, écran (route), message, date dans le fuseau de l'utilisateur.
@@ -100,6 +107,7 @@ Un seul écran, une seule route de lecture : `/admin` fait un appel à `GET /api
 
 - **Vitest** :
   - `src/lib/admin-stats.ts` : totaux, actifs sur 7 jours (cas limites : jamais vu, vu il y a exactement 7 jours, il y a 7 jours et une minute), répartitions avec valeurs nulles, conversion USD → FCFA et format ;
+  - `src/lib/exchange-rate.ts` : calcul à partir de la réponse Frankfurter, réponse invalide rejetée ; côté serveur, cache de 12 heures, repli sur le dernier taux puis sur le taux de secours (avec `fetch` simulé) ;
   - API : 403 pour un utilisateur qui n'est pas super-admin sur les deux routes, 400 sur un e-mail invalide, forme de la réponse de `overview`.
 - **Test RLS sur la branche `dev`** (`npm run test:rls`) :
   - `admin_stats` vide pour un utilisateur normal, remplie pour le super-admin, sans colonne de contenu de tâche ;
