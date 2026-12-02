@@ -1,16 +1,17 @@
 import { z } from 'zod';
 import { normalizeEmail } from './email';
+import { MESSAGES } from './messages';
 import { normalizePhone } from './phone';
 import { isSectorCode, type SectorCode } from './sectors';
 
 // Formulaire « Créer un compte » : mêmes règles dans le navigateur et dans l'API.
 export const SIGNUP_MESSAGES = {
-  missingFirstName: 'Indique ton prénom.',
-  missingLastName: 'Indique ton nom.',
-  invalidEmail: 'Indique une adresse e-mail valide.',
-  missingPhone: 'Indique ton numéro de téléphone.',
-  invalidPhone: 'Ce numéro ne semble pas valide.',
-  missingSector: 'Choisis ton secteur.',
+  missingFirstName: MESSAGES.missingName,
+  missingLastName: MESSAGES.missingLastName,
+  invalidEmail: MESSAGES.signupInvalidEmail,
+  missingPhone: MESSAGES.missingPhone,
+  invalidPhone: MESSAGES.invalidPhone,
+  missingSector: MESSAGES.missingSector,
 } as const;
 
 // Corps de POST /api/signup/pending : des chaînes bornées ; le détail est vérifié par validateSignup.
