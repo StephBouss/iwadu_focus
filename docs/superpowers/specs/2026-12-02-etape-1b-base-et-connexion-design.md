@@ -15,13 +15,19 @@ Références : `CLAUDE.md` (Stack, Règles absolues 1, 2 et 6), `docs/PRD-MVP.md
 4. **Deux comptes Postgres.**
    - `neondb_owner` (propriétaire) sert uniquement aux migrations, depuis l'ordinateur. Il n'est jamais mis dans Vercel.
    - `iwadu_app` (créé en SQL, donc hors `neon_superuser`, sans `BYPASSRLS`) est le seul compte utilisé par l'API. Il n'a que les droits `SELECT/INSERT/UPDATE/DELETE` nécessaires, et la RLS s'applique toujours à lui.
-5. **Connexion : Neon Auth (Better Auth géré) avec le plugin lien magique.** Les e-mails partent du serveur d'e-mails de Neon (décision 1A n° 1) ; Resend viendra plus tard. Le navigateur parle à Neon Auth uniquement pour se connecter. Il ne parle jamais à la base.
+5. **Connexion : Neon Auth (Better Auth géré) avec le plugin lien magique.** Les e-mails partent du serveur d'e-mails de Neon (décision 1A n° 1) ; Resend viendra plus tard. Le navigateur ne parle jamais à la base.
+   - **Passage par notre propre adresse.** Le navigateur ne parle pas directement au domaine de Neon Auth : il appelle `/api/auth/*` sur l'adresse de l'app, et l'API relaie vers Neon Auth avec `handleAuthProxyRequest` du paquet officiel `@neon/auth/server`. Raison : Safari (iPhone) bloque les cookies d'un autre domaine, et la session serait perdue. Par ce relais, les cookies de session appartiennent à l'adresse de l'app.
+   - Le relais signe un petit cookie de cache avec un secret, `NEON_AUTH_COOKIE_SECRET` (au moins 32 caractères).
+   - Le paquet `@neon/auth` est en version bêta : sa version est fixée exactement (`0.8.2`), sans `^`.
+   - Le lien magique s'ouvre dans le **même navigateur** que celui où il a été demandé. Sur iPhone, si Gmail ouvre le lien dans son propre navigateur, il faut choisir « Ouvrir dans Safari ». Ce point est vérifié pendant le test de Steph.
 6. **Branches Neon et environnements.**
 
    | Où | Branche Neon |
    |---|---|
    | Ordinateur (`npm run dev`) et versions d'essai Vercel | `dev` |
    | Production Vercel (`main`) | `main` |
+
+   Chaque branche Neon a sa propre adresse Neon Auth et ses propres utilisateurs. Neon Auth est activé sur `main` **avant** de créer `dev`, pour que `dev` en hérite. En 1B, la connexion n'est testée que sur l'ordinateur (`dev`) et sur la production Vercel (`main`). Les versions d'essai Vercel ne servent pas aux tests de connexion.
 
 7. **Créer un compte avant de se connecter.** Deux parcours séparés :
    - « Créer un compte » : prénom et e-mail ;
@@ -61,14 +67,16 @@ Références : `CLAUDE.md` (Stack, Règles absolues 1, 2 et 6), `docs/PRD-MVP.md
 | `drizzle/` | Migrations générées par Drizzle Kit et une migration SQL écrite à la main pour le rôle, les fonctions, la RLS et `admin_stats` |
 | `drizzle.config.ts` | Configuration Drizzle Kit, qui lit l'URL propriétaire de la branche visée |
 | `scripts/db.ts` | `npm run db:migrate -- dev` ou `-- main`. Ce script applique les migrations, puis pose le mot de passe d'`iwadu_app` à partir de `.dev.vars`, sans jamais l'afficher |
+| `scripts/secrets.ts` | `npm run secrets:init` : crée dans `.dev.vars` le mot de passe d'`iwadu_app` et `NEON_AUTH_COOKIE_SECRET` s'ils manquent, puis écrit `DATABASE_URL_APP` (branche `dev`). `npm run secret:copy -- <NOM> [main]` copie une valeur dans le presse-papiers, pour que Steph la colle dans Vercel. Aucune valeur n'est affichée |
 | `src/server/app.ts` | Application Hono : routes, gestion des erreurs, réponses JSON en français |
 | `src/server/auth.ts` | Middleware : lit `Authorization: Bearer`, vérifie le jeton avec `jose` (JWKS de Neon Auth, EdDSA, émetteur et audience égaux à l'origine de Neon Auth), puis met `userId` et `email` dans le contexte |
 | `src/server/db.ts` | `withUser(user, fn)` : ouvre une transaction avec le compte `iwadu_app`, pose `app.user_id` et `app.user_email`, puis appelle `fn(tx)` |
 | `src/server/env.ts` | Lecture et validation (Zod) des variables. Les noms sont identiques sur Vercel et sur Cloudflare |
-| `api/[[...route]].ts` | Branchement Vercel (`hono/vercel`), en Node.js |
+| `api/[[...route]].ts` | Branchement Vercel (`hono/vercel`), en Node.js. Les imports relatifs du code serveur (`api/`, `src/server/`, `src/db/`) portent l'extension `.js`, car Vercel exécute ces fichiers en modules ES sans les regrouper |
+| `src/server/auth-proxy.ts` | Relais `/api/auth/*` vers Neon Auth (`handleAuthProxyRequest` de `@neon/auth/server`) |
 | `vite.config.ts` | En développement, `/api/*` est servi par la même application Hono, à l'intérieur du serveur Vite (variables lues dans `.dev.vars`). `npm run dev` reste la seule commande |
 | `vercel.json` | Toute adresse hors de `/api/*` renvoie `index.html` (équivalent de `public/_redirects`, qui reste pour Cloudflare) |
-| `src/lib/auth-client.ts` | Client Neon Auth du navigateur : demande de lien magique, session, jeton, déconnexion |
+| `src/lib/auth-client.ts` | Client Neon Auth du navigateur (`createAuthClient` de `@neon/auth`), branché sur `<origine>/api/auth` : demande de lien magique, session, jeton, déconnexion |
 | `src/lib/api.ts` | `apiFetch(path)` : ajoute le jeton, transforme les erreurs en messages français |
 | `src/server/account.ts` | `POST /api/account/exists` (sans session) : reçoit `{ email }`, valide l'adresse (Zod), appelle la fonction SQL `account_exists(email)` et renvoie `{ exists: boolean }`. Limité à 10 vérifications par adresse IP toutes les 10 minutes (au-delà : code 429) |
 | `src/features/auth/LoginPage.tsx` | Route `/connexion` : « Se connecter » (e-mail). Lien vers « Créer un compte » |
@@ -82,7 +90,7 @@ Références : `CLAUDE.md` (Stack, Règles absolues 1, 2 et 6), `docs/PRD-MVP.md
 - `hono` ;
 - `jose` ;
 - `zod` ;
-- le client officiel Neon Auth, celui que cite la documentation Neon au moment du plan ;
+- `@neon/auth` (version exacte `0.8.2`), le kit officiel de Neon Auth, pour le client du navigateur et le relais ;
 - `tsx`, pour les scripts.
 
 ## 5. Base de données
@@ -129,7 +137,9 @@ Références : `CLAUDE.md` (Stack, Règles absolues 1, 2 et 6), `docs/PRD-MVP.md
 7. « Se déconnecter » ferme la session Neon Auth et renvoie sur `/connexion`.
 8. **Limite de vérifications.** `/api/account/exists` accepte 10 vérifications par adresse IP toutes les 10 minutes. Le compteur vit en mémoire dans l'API : c'est un frein simple, pas une protection complète, puisque chaque instance du serveur a son propre compteur. Une limite partagée (dans la base) pourra venir avec la limite d'appels de l'IA à l'étape 2.
 
-Neon Auth n'accepte que les origines déclarées : `http://localhost:5173`, l'adresse réseau locale de l'ordinateur (test sur téléphone) et l'adresse de production Vercel.
+Neon Auth n'accepte que les domaines déclarés. `localhost` est accepté d'office ; il reste à déclarer l'adresse de production Vercel sur la branche `main`. Le test sur téléphone se fait avec l'adresse Vercel (en `https`), pas avec l'adresse réseau locale de l'ordinateur, car les cookies de session exigent `https` hors de `localhost`.
+
+Lien expiré ou déjà utilisé : Neon Auth renvoie vers `errorCallbackURL`, fixé à `<origine>/connexion?erreur=lien`.
 
 ## 7. Erreurs
 
@@ -148,25 +158,26 @@ Neon Auth n'accepte que les origines déclarées : `http://localhost:5173`, l'ad
 | `DATABASE_URL_DEV_OWNER`, `DATABASE_URL_MAIN_OWNER` | `.dev.vars` seulement (migrations) | oui |
 | `DATABASE_URL_APP` | `.dev.vars` (branche `dev`) et Vercel (production : `main` ; versions d'essai : `dev`) | oui |
 | `IWADU_APP_PASSWORD` | `.dev.vars` seulement | oui |
-| `NEON_AUTH_URL` | `.dev.vars` et Vercel (serveur) | non |
-| `VITE_NEON_AUTH_URL` | `.env.development`, puis Vercel (navigateur) | non |
+| `NEON_AUTH_COOKIE_SECRET` | `.dev.vars` et Vercel (une valeur par environnement) | oui |
+| `NEON_AUTH_URL` | `.dev.vars` et Vercel (serveur seulement : le navigateur passe par `/api/auth`) | non |
 
 - C'est Steph qui saisit les valeurs secrètes dans les réglages Vercel. Elles ne passent pas par Claude.
 - `.dev.vars` n'est jamais commité ni affiché.
 - Avant de commencer, Steph change le mot de passe de `neondb_owner`, car l'ancien a été partagé dans la conversation.
 
-## 9. Ce que Steph fait (guidé pas à pas, environ 10 minutes)
+## 9. Ce que Steph fait (guidé pas à pas, environ 15 minutes)
 
-1. Console Neon :
-   - changer le mot de passe ;
-   - créer la branche `dev` ;
-   - activer Neon Auth et le plugin lien magique ;
-   - déclarer les origines autorisées ;
-   - copier les adresses dans `.dev.vars`.
-2. Vercel :
+1. Console Neon, sur la branche `main` :
+   - changer le mot de passe de `neondb_owner` ;
+   - activer Neon Auth, puis le lien magique (« Allow New User Registration » reste activé : c'est ainsi que « Créer un compte » fonctionne) ;
+   - noter l'adresse Neon Auth de `main`.
+2. Console Neon : créer la branche `dev` à partir de `main` (elle hérite de Neon Auth), puis noter son adresse Neon Auth.
+3. Ordinateur : copier dans `.dev.vars` les deux adresses de connexion propriétaire et les deux adresses Neon Auth, puis lancer `npm run secrets:init` et `npm run db:migrate -- dev`.
+4. Vercel :
    - importer le dépôt GitHub `StephBouss/iwadu_focus` ;
-   - saisir les variables ;
-   - après la première publication, ajouter l'adresse Vercel dans les origines Neon Auth.
+   - saisir les variables. Pour chaque valeur secrète, lancer `npm run secret:copy -- <NOM> main`, puis coller dans Vercel ;
+   - après la première publication, ajouter l'adresse Vercel dans les domaines de Neon Auth de `main`.
+5. Ordinateur : `npm run db:migrate -- main`, une fois les tests sur `dev` réussis.
 
 ## 10. Vérifications et tests
 
