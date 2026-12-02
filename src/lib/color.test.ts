@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { contrastRatio, relativeLuminance } from './color';
+import { contrastRatio, mix, relativeLuminance } from './color';
 
 describe('contrastRatio', () => {
   it('donne 21 entre blanc et noir', () => {
@@ -30,5 +30,18 @@ describe('contrastRatio', () => {
   });
   it('refuse une couleur invalide', () => {
     expect(() => relativeLuminance('#FFF')).toThrow('Couleur invalide');
+  });
+});
+
+describe('mix', () => {
+  it('mélange à moitié le noir et le blanc', () => {
+    expect(mix('#000000', '#FFFFFF', 0.5)).toBe('#808080');
+  });
+  it('garde la base à 0 et la couleur posée à 1', () => {
+    expect(mix('#123456', '#ABCDEF', 0)).toBe('#123456');
+    expect(mix('#123456', '#abcdef', 1)).toBe('#ABCDEF');
+  });
+  it('refuse une couleur invalide', () => {
+    expect(() => mix('#FFF', '#000000', 0.5)).toThrow('Couleur invalide');
   });
 });
