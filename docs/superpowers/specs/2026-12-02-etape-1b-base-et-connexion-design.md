@@ -10,7 +10,7 @@ Références : `CLAUDE.md` (Stack, Règles absolues 1, 2 et 6), `docs/PRD-MVP.md
 ## 2. Décisions prises pendant la conception
 
 1. **Hébergement de test : Vercel, relié au dépôt GitHub.** Chaque envoi sur `main` publie la version de production. Chaque autre branche publie une version d'essai. **La cible finale reste Cloudflare Pages** : `CLAUDE.md` n'est pas modifié.
-2. **Code indépendant de l'hébergeur.** Toute l'API vit dans `src/server/` (application Hono, sans rien de propre à Vercel). Seul `api/[[...route]].ts` (environ 5 lignes, `hono/vercel`) dépend de Vercel. Le passage à Cloudflare ajoutera `functions/api/[[route]].ts`, sans toucher au reste.
+2. **Code indépendant de l'hébergeur.** Toute l'API vit dans `src/server/` (application Hono, sans rien de propre à Vercel). Seul `api/index.ts` (environ 10 lignes, qui passe chaque requête à `app.fetch`) dépend de Vercel. Le passage à Cloudflare ajoutera `functions/api/[[route]].ts`, sans toucher au reste.
 3. **Accès à la base : une vraie transaction par appel.** On utilise le driver `@neondatabase/serverless` en WebSocket (`Pool`) avec Drizzle. Chaque requête de l'API ouvre une transaction, pose `set_config('app.user_id', …, true)` et `set_config('app.user_email', …, true)`, puis exécute ses requêtes. Le Data API de Neon (navigateur relié directement à la base) est écarté, car `CLAUDE.md` l'interdit.
 4. **Deux comptes Postgres.**
    - `neondb_owner` (propriétaire) sert uniquement aux migrations, depuis l'ordinateur. Il n'est jamais mis dans Vercel.
@@ -72,10 +72,10 @@ Références : `CLAUDE.md` (Stack, Règles absolues 1, 2 et 6), `docs/PRD-MVP.md
 | `src/server/auth.ts` | Middleware : lit `Authorization: Bearer`, vérifie le jeton avec `jose` (JWKS de Neon Auth, EdDSA, émetteur et audience égaux à l'origine de Neon Auth), puis met `userId` et `email` dans le contexte |
 | `src/server/db.ts` | `withUser(user, fn)` : ouvre une transaction avec le compte `iwadu_app`, pose `app.user_id` et `app.user_email`, puis appelle `fn(tx)` |
 | `src/server/env.ts` | Lecture et validation (Zod) des variables. Les noms sont identiques sur Vercel et sur Cloudflare |
-| `api/[[...route]].ts` | Branchement Vercel (`hono/vercel`), en Node.js. Les imports relatifs du code serveur (`api/`, `src/server/`, `src/db/`) portent l'extension `.js`, car Vercel exécute ces fichiers en modules ES sans les regrouper |
+| `api/index.ts` | Branchement Vercel, en Node.js : exporte `GET`, `POST`… qui appellent `app.fetch(request)` (`hono/vercel` est déprécié et ne fait rien de plus). Les imports relatifs du code serveur (`api/`, `src/server/`, `src/db/`) portent l'extension `.js`, car Vercel exécute ces fichiers en modules ES sans les regrouper |
 | `src/server/auth-proxy.ts` | Relais `/api/auth/*` vers Neon Auth (`handleAuthProxyRequest` de `@neon/auth/server`) |
 | `vite.config.ts` | En développement, `/api/*` est servi par la même application Hono, à l'intérieur du serveur Vite (variables lues dans `.dev.vars`). `npm run dev` reste la seule commande |
-| `vercel.json` | Toute adresse hors de `/api/*` renvoie `index.html` (équivalent de `public/_redirects`, qui reste pour Cloudflare) |
+| `vercel.json` | `/api/*` est réécrit vers la fonction `/api` (l’adresse d’origine reste visible pour Hono) ; toute autre adresse renvoie `index.html` (équivalent de `public/_redirects`, qui reste pour Cloudflare) |
 | `src/lib/auth-client.ts` | Client Neon Auth du navigateur (`createAuthClient` de `@neon/auth`), branché sur `<origine>/api/auth` : demande de lien magique, session, jeton, déconnexion |
 | `src/lib/api.ts` | `apiFetch(path)` : ajoute le jeton, transforme les erreurs en messages français |
 | `src/server/account.ts` | `POST /api/account/exists` (sans session) : reçoit `{ email }`, valide l'adresse (Zod), appelle la fonction SQL `account_exists(email)` et renvoie `{ exists: boolean }`. Limité à 10 vérifications par adresse IP toutes les 10 minutes (au-delà : code 429) |
