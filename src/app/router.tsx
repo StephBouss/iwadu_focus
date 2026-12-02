@@ -1,4 +1,4 @@
-import { createBrowserRouter, type RouteObject } from 'react-router';
+import { createBrowserRouter, Outlet, type RouteObject } from 'react-router';
 import { LoginPage } from '../features/auth/LoginPage';
 import { SignupPage } from '../features/auth/SignupPage';
 import { MatrixPage } from '../features/matrix/MatrixPage';
@@ -7,6 +7,7 @@ import { TasksPage } from '../features/tasks/TasksPage';
 import { TodayPage } from '../features/today/TodayPage';
 import { AppShell } from './AppShell';
 import { NotFoundPage } from './NotFoundPage';
+import { RedirectIfSignedIn } from './RedirectIfSignedIn';
 import { RequireAuth } from './RequireAuth';
 
 // La page /design n'existe qu'en développement, sans connexion : en production, la branche est supprimée.
@@ -22,8 +23,13 @@ const devRoutes: RouteObject[] = import.meta.env.DEV
   : [];
 
 export const router = createBrowserRouter([
-  { path: '/connexion', element: <LoginPage /> },
-  { path: '/inscription', element: <SignupPage /> },
+  {
+    element: <RedirectIfSignedIn><Outlet /></RedirectIfSignedIn>,
+    children: [
+      { path: '/connexion', element: <LoginPage /> },
+      { path: '/inscription', element: <SignupPage /> },
+    ],
+  },
   ...devRoutes,
   {
     element: <RequireAuth />,

@@ -2,12 +2,16 @@ import { useState } from 'react';
 import { Button } from '../../components/ui/Button';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { GlassSheet } from '../../components/ui/GlassSheet';
+import { useCurrentUser } from '../auth/current-user';
+import { DayHeader } from './DayHeader';
 
 export function TodayPage() {
+  const { user } = useCurrentUser();
   const [open, setOpen] = useState(false);
   return (
     <>
-      <h1 className="mb-5 text-2xl font-semibold">Ma journée</h1>
+      {/* Valeurs provisoires jusqu'à l'étape 2 (tâches) : journée calme, 8 h − 2 h d'imprévus. */}
+      <DayHeader name={user.name} estimatedMinutes={0} overdueCount={0} availableMinutes={360} />
       <EmptyState
         title="Rien d'urgent aujourd'hui."
         message="Ajoute une tâche ou dicte-la."

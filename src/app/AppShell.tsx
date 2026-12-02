@@ -7,12 +7,14 @@ import { GlassSheet } from '../components/ui/GlassSheet';
 import { IconMic } from '../components/ui/icons';
 import { Logo } from '../components/ui/Logo';
 import { MicButton } from '../components/ui/MicButton';
+import { useSignOut } from '../features/auth/use-sign-out';
 import { cx } from '../lib/cx';
 import { NAV_ITEMS } from './nav';
 
 export function AppShell() {
   const location = useLocation();
   const [micOpen, setMicOpen] = useState(false);
+  const { signOut, pending, error } = useSignOut();
 
   return (
     <>
@@ -33,7 +35,15 @@ export function AppShell() {
             </NavLink>
           ))}
         </nav>
-        <Button variant="secondary" className="mt-auto" onClick={() => setMicOpen(true)}>
+        <Button variant="secondary" className="mt-auto" onClick={signOut} disabled={pending}>
+          {pending ? 'Déconnexion…' : 'Se déconnecter'}
+        </Button>
+        {error && (
+          <p role="alert" className="rounded-2xl bg-danger px-3 py-2 text-sm text-white">
+            {error}
+          </p>
+        )}
+        <Button variant="secondary" onClick={() => setMicOpen(true)}>
           <IconMic className="size-5" />
           Dicter une tâche
         </Button>

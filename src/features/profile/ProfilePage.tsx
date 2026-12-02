@@ -1,28 +1,11 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router';
 import { Button } from '../../components/ui/Button';
 import { GlassCard } from '../../components/ui/GlassCard';
-import { MESSAGES } from '../../lib/messages';
-import { signOut } from '../auth/auth-actions';
 import { useCurrentUser } from '../auth/current-user';
+import { useSignOut } from '../auth/use-sign-out';
 
 export function ProfilePage() {
   const { user } = useCurrentUser();
-  const navigate = useNavigate();
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  async function handleSignOut() {
-    setPending(true);
-    setError(null);
-    try {
-      await signOut();
-      navigate('/connexion', { replace: true });
-    } catch {
-      setError(MESSAGES.unexpected);
-      setPending(false);
-    }
-  }
+  const { signOut, pending, error } = useSignOut();
 
   return (
     <>
@@ -38,7 +21,7 @@ export function ProfilePage() {
             {error}
           </p>
         )}
-        <Button variant="secondary" onClick={handleSignOut} disabled={pending}>
+        <Button variant="secondary" onClick={signOut} disabled={pending}>
           {pending ? 'Déconnexion…' : 'Se déconnecter'}
         </Button>
       </GlassCard>
