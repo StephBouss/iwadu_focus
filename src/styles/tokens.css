@@ -26,6 +26,8 @@
   --glass-shadow: 0 8px 32px rgba(9, 28, 24, 0.08);
   --glass-fallback: #F7F8F4;
   --glass-strong-bg: rgba(9, 28, 24, 0.8);
+  --glass-fallback-light: #F7F8F4;
+  --glass-fallback-dark: #13302A;
   --bg-solid: #EEF7EC;
   --app-bg: linear-gradient(135deg, #FFF4CC 0%, #DDF5E5 55%, #FDE2E2 100%);
   --blob-1: #FFE38A;

@@ -41,7 +41,7 @@
   @media (min-width: 768px) {
     .animate-sheet-up { animation-name: pop-in; animation-duration: 200ms; }
   }
-  .animate-fade { animation: fade 180ms ease-out both; }
+  .animate-fade { animation: fade 180ms ease-out backwards; }
   .animate-wave { animation: wave 1200ms ease-out infinite; }
   .animate-shimmer { animation: shimmer 1400ms ease-in-out infinite; }
   .animate-grow-x { transform-origin: left; animation: grow-x 400ms ease-out both; }

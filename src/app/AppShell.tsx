@@ -45,10 +45,9 @@ export function AppShell() {
         </div>
       </main>
 
-      <MicButton
-        className="fixed bottom-[calc(env(safe-area-inset-bottom)+5.5rem)] left-1/2 -translate-x-1/2 lg:hidden"
-        onClick={() => setMicOpen(true)}
-      />
+      <div className="fixed bottom-[calc(env(safe-area-inset-bottom)+5.5rem)] left-1/2 z-40 -translate-x-1/2 lg:hidden">
+        <MicButton mode="dialog" onClick={() => setMicOpen(true)} />
+      </div>
 
       <GlassBar label="Navigation principale" className="lg:hidden">
         <ul className="grid grid-cols-4">

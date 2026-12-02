@@ -17,10 +17,10 @@ export function QuadrantCard({ quadrant, count, children, className }: QuadrantC
   return (
     <section className={cx('flex min-h-40 flex-col gap-3 p-4', QUADRANT_CLASSES[quadrant], className)}>
       <header className="flex items-center justify-between gap-2">
-        <h3 className="flex items-center gap-2 text-base font-semibold">
+        <h2 className="flex items-center gap-2 text-base font-semibold">
           {quadrant === 'delegate' && <IconUser className="size-5" />}
           {QUADRANT_LABELS[quadrant]}
-        </h3>
+        </h2>
         {count !== undefined && <span className="text-sm font-semibold tabular-nums">{count}</span>}
       </header>
       <div className="flex flex-1 flex-col gap-2">{children}</div>
