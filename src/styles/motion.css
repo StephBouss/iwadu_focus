@@ -1,0 +1,57 @@
+@keyframes land {
+  from { opacity: 0; transform: translateY(-24px) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes check-pop {
+  0% { transform: scale(0.6); opacity: 0; }
+  60% { transform: scale(1.15); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+@keyframes sheet-up {
+  from { transform: translateY(100%); }
+  to { transform: none; }
+}
+@keyframes pop-in {
+  from { opacity: 0; transform: scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes wave {
+  from { transform: scale(1); opacity: 0.5; }
+  to { transform: scale(1.6); opacity: 0; }
+}
+@keyframes shimmer {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
+}
+@keyframes grow-x {
+  from { transform: scaleX(0); }
+}
+@keyframes ring-fill {
+  from { stroke-dashoffset: var(--ring-from); }
+}
+
+@layer utilities {
+  .animate-land { animation: land 360ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  .animate-check { animation: check-pop 320ms cubic-bezier(0.3, 1.6, 0.5, 1) both; }
+  .animate-sheet-up { animation: sheet-up 300ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  @media (min-width: 768px) {
+    .animate-sheet-up { animation-name: pop-in; animation-duration: 200ms; }
+  }
+  .animate-fade { animation: fade 180ms ease-out both; }
+  .animate-wave { animation: wave 1200ms ease-out infinite; }
+  .animate-shimmer { animation: shimmer 1400ms ease-in-out infinite; }
+  .animate-grow-x { transform-origin: left; animation: grow-x 400ms ease-out both; }
+  .animate-ring { animation: ring-fill 400ms ease-out both; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

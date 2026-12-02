@@ -1,0 +1,28 @@
+@import "tailwindcss";
+@import "./tokens.css";
+@import "./glass.css";
+@import "./motion.css";
+
+@layer base {
+  html {
+    background-color: var(--bg-solid);
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    font-family: var(--font-sans);
+    color: var(--fg);
+    -webkit-font-smoothing: antialiased;
+  }
+  h1, h2, h3 {
+    font-family: var(--font-display);
+  }
+  input, textarea, select {
+    font-size: 16px;
+  }
+  :focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+}

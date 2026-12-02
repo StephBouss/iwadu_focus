@@ -1,0 +1,101 @@
+@layer components {
+  .glass {
+    background: var(--glass-bg);
+    -webkit-backdrop-filter: blur(18px) saturate(140%);
+    backdrop-filter: blur(18px) saturate(140%);
+    border: 1px solid var(--glass-border);
+    border-radius: 20px;
+    box-shadow: var(--glass-shadow);
+  }
+
+  .glass-flat {
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+  }
+
+  .glass-strong {
+    background: var(--glass-strong-bg);
+    -webkit-backdrop-filter: blur(18px) saturate(140%);
+    backdrop-filter: blur(18px) saturate(140%);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 20px;
+    box-shadow: var(--glass-shadow);
+  }
+
+  /* Jamais de flou imbriqué. */
+  :is(.glass, .glass-strong) :is(.glass, .glass-strong) {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
+  }
+
+  /* Surfaces à couleur fixe : on y force les variables du mode correspondant. */
+  .surface-light {
+    --fg: #091C18;
+    --fg-muted: #3E4C48;
+    --attention-fg: #8A5A00;
+    --focus-ring: #091C18;
+    --glass-bg: rgba(255, 255, 255, 0.55);
+    --glass-border: rgba(255, 255, 255, 0.7);
+    color: var(--fg);
+  }
+
+  .surface-dark {
+    --fg: #FFFFFF;
+    --fg-muted: rgba(255, 255, 255, 0.72);
+    --attention-fg: #FFC21A;
+    --focus-ring: #FFFFFF;
+    --glass-bg: rgba(255, 255, 255, 0.08);
+    --glass-border: rgba(255, 255, 255, 0.14);
+    color: var(--fg);
+  }
+
+  .app-bg {
+    background: var(--app-bg);
+  }
+
+  .app-blob {
+    position: absolute;
+    border-radius: 9999px;
+    filter: blur(80px);
+    opacity: var(--blob-opacity);
+  }
+  .app-blob-1 { width: 60vmax; height: 60vmax; top: -20vmax; left: -15vmax; background: var(--blob-1); }
+  .app-blob-2 { width: 50vmax; height: 50vmax; bottom: -15vmax; right: -15vmax; background: var(--blob-2); }
+  .app-blob-3 { width: 35vmax; height: 35vmax; top: 40%; left: 55%; background: var(--blob-3); }
+
+  .glass-sheet {
+    margin: auto auto 0;
+    width: 100%;
+    max-width: 100%;
+    padding: 0;
+    color: var(--fg);
+    border-radius: 20px 20px 0 0;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .glass-sheet::backdrop {
+    background: rgba(9, 28, 24, 0.35);
+  }
+  @media (min-width: 768px) {
+    .glass-sheet {
+      margin: auto;
+      max-width: 32rem;
+      border-radius: 20px;
+      padding-bottom: 0;
+    }
+  }
+
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .glass { background: var(--glass-fallback); }
+    .glass-strong { background: #091C18; }
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    .glass, .glass-strong {
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+    .glass { background: var(--glass-fallback); }
+    .glass-strong { background: #091C18; }
+  }
+}
