@@ -22,7 +22,7 @@ export function ThemeSwitch() {
   }, [choice]);
 
   return (
-    <div role="group" aria-label="Thème" className="glass-tile inline-flex gap-1 rounded-2xl p-1">
+    <div role="group" aria-label="Thème" className="glass-tile inline-flex gap-1 self-start rounded-2xl p-1">
       {CHOICES.map(({ value, label }) => (
         <button
           key={value}

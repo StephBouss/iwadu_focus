@@ -97,14 +97,17 @@ Le propriétaire (Steph) pilote le projet par l'IA et n'est pas développeur.
   - Terminée : vert ;
   - en retard ou bloquée : badge rouge en plus.
 - **Glassmorphism (verre dépoli)** :
-  - **Fond de l'app** : dégradé très pâle (jaune `#FFF4CC`, vert `#DDF5E5`, pointe de rose `#FDE2E2`) avec 2 ou 3 grandes taches floues fixes. Pas d'animation lourde.
-  - **Surfaces en verre** (cartes, barre du bas, fenêtres, feuilles) : `background: rgba(255,255,255,.55)`, `backdrop-filter: blur(18px) saturate(140%)`, bordure `1px rgba(255,255,255,.7)`, `border-radius: 20px`, ombre `0 8px 32px rgba(9,28,24,.08)`.
-  - **Mode sombre** : fond encre `#091C18`, verre `rgba(255,255,255,.08)`, bordure `rgba(255,255,255,.14)`.
+  - **Fond de l'app** : dégradé très pâle (jaune `#FFF4CC`, vert `#DDF5E5`, pointe de rose `#FDE2E2`) avec 4 grandes taches floues fixes et une trame de points discrète dans deux coins (points `rgba(9,28,24,.2)`, maille 11 px, opacité .45 ; masquée si la transparence est réduite). Pas d'animation lourde.
+  - **Verre à deux niveaux** :
+    - **Panneau** (`.glass`, barre du bas, menu, feuilles, groupe de cartes `Panel`, grand panneau du contenu sur ordinateur) : `linear-gradient(160deg, rgba(255,255,255,.42), rgba(255,255,255,.16))`, `backdrop-filter: blur(22px) saturate(160%)`, bordure `1px rgba(255,255,255,.8)`, `border-radius: 24px`, ombre `inset 0 1px 0 rgba(255,255,255,.9), 0 12px 40px rgba(9,28,24,.08)`. **Seul le panneau floute.**
+    - **Carte** (`.glass-tile`, `GlassCard` par défaut, cartes de tâche, boutons secondaires, champs) : `rgba(255,255,255,.55)`, aucun flou, bordure `1px rgba(255,255,255,.85)`, `border-radius: 16px`, reflet `inset 0 1px 0 rgba(255,255,255,.9)`.
+    - **Élément actif** (onglet, choix) : pastille `rgba(255,255,255,.8)` avec reflet.
+  - **Mode sombre** : fond encre `#091C18` ; panneau `rgba(255,255,255,.10 → .04)`, bordure `.14` ; carte `rgba(255,255,255,.08)`, bordure `.12` ; pastille `.16`.
   - **Performance et lisibilité** :
     - flou limité aux surfaces principales, jamais de flou imbriqué ;
     - fond opaque de secours via `@supports not (backdrop-filter: blur(1px))` et `prefers-reduced-transparency` ;
     - texte toujours encre sur verre clair.
-  - Créer des composants réutilisables `GlassCard`, `GlassSheet`, `GlassBar`.
+  - Composants réutilisables : `GlassCard` (`variant` `tile` ou `panel`), `Panel`, `GlassSheet`, `GlassBar`. Jamais de panneau dans un panneau.
 - **Charte simple et épurée** :
   - beaucoup d'air, une seule action principale par écran ;
   - 3 tailles de texte maximum par écran ;
