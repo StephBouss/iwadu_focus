@@ -28,7 +28,7 @@ export function AppShell() {
               key={to}
               to={to}
               end={to === '/'}
-              className={({ isActive }) => cx('flex min-h-11 items-center gap-3 rounded-2xl px-3', isActive && 'bg-fg/10 font-semibold')}
+              className={({ isActive }) => cx('flex min-h-11 items-center gap-3 rounded-2xl px-3', isActive && 'nav-pill font-semibold')}
             >
               <Icon className="size-5" />
               {label}
@@ -49,9 +49,11 @@ export function AppShell() {
         </Button>
       </aside>
 
-      <main className="mx-auto min-h-dvh max-w-3xl px-4 pb-[calc(env(safe-area-inset-bottom)+8rem)] pt-[calc(env(safe-area-inset-top)+1.5rem)] lg:ml-68 lg:max-w-none lg:px-10 lg:pb-10">
-        <div key={location.pathname} className="animate-fade">
-          <Outlet />
+      <main className="mx-auto min-h-dvh max-w-3xl px-4 pb-[calc(env(safe-area-inset-bottom)+8rem)] pt-[calc(env(safe-area-inset-top)+1.5rem)] lg:ml-68 lg:max-w-none lg:py-4 lg:pl-0 lg:pr-4">
+        <div className="app-content">
+          <div key={location.pathname} className="animate-fade">
+            <Outlet />
+          </div>
         </div>
       </main>
 
@@ -67,7 +69,7 @@ export function AppShell() {
                 to={to}
                 end={to === '/'}
                 className={({ isActive }) =>
-                  cx('flex min-h-14 flex-col items-center justify-center gap-0.5 whitespace-nowrap rounded-2xl text-[0.6875rem] tracking-tight', isActive && 'bg-fg/10 font-semibold')
+                  cx('flex min-h-14 flex-col items-center justify-center gap-0.5 whitespace-nowrap rounded-2xl text-[0.6875rem] tracking-tight', isActive && 'nav-pill font-semibold')
                 }
               >
                 <Icon className="size-6" />

@@ -19,7 +19,7 @@ export type TaskCardProps = {
 export function TaskCard({ title, dueLabel, status, overdue = false, blocked = false, details, onComplete, className }: TaskCardProps) {
   const done = status === 'done';
   return (
-    <article className={cx('glass @container flex flex-col gap-2 p-3 @[16rem]:p-4', className)}>
+    <article className={cx('glass-tile @container flex flex-col gap-2 p-3 @[16rem]:p-4', className)}>
       <div className="flex flex-col items-start gap-2 @[16rem]:flex-row @[16rem]:gap-3">
         <button
           type="button"

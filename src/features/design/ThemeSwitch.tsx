@@ -29,7 +29,7 @@ export function ThemeSwitch() {
           type="button"
           aria-pressed={choice === value}
           onClick={() => setChoice(value)}
-          className={cx('min-h-11 rounded-xl px-4 text-sm font-semibold', choice === value && 'bg-fg/10')}
+          className={cx('min-h-11 rounded-xl px-4 text-sm font-semibold', choice === value && 'nav-pill')}
         >
           {label}
         </button>
