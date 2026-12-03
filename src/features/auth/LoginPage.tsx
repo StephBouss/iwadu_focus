@@ -8,7 +8,7 @@ export function LoginPage() {
   const linkProblem = params.get('erreur') === 'lien' ? { message: MESSAGES.linkInvalid } : undefined;
   return (
     <AuthLayout title="Se connecter">
-      <MagicLinkForm mode="signin" initialProblem={linkProblem} />
+      <MagicLinkForm initialProblem={linkProblem} />
       <p className="text-fg-muted">
         Pas encore de compte ?{' '}
         <Link to="/inscription" className="inline-flex min-h-11 items-center font-semibold text-fg underline">

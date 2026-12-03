@@ -14,8 +14,11 @@ function buildApp(env: ServerEnv) {
     verifyToken: createTokenVerifier(env.NEON_AUTH_URL),
     getProfile: database.getProfile,
     accountExists: database.accountExists,
+    savePendingSignup: database.savePendingSignup,
     authProxy: createAuthProxy(env),
     accountLimiter: createRateLimiter({ limit: 10, windowMs: 10 * 60 * 1000 }),
+    // Même réglage que /account/exists, compteur séparé.
+    signupLimiter: createRateLimiter({ limit: 10, windowMs: 10 * 60 * 1000 }),
   });
 }
 
